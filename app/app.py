@@ -16,6 +16,15 @@ from app.models import (
         EmpleadoTarjeta,
         TarjetaControl,
         Asistencia,
+        EmpleadoHorario,
+        HorarioTrabajo,
+        HorarioDetalle,
+        Puesto,
+        Contrato,
+        HistoricoSueldo,
+        
+        Vacacion,
+        VacacionSaldo
     )
 
 
