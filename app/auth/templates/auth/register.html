@@ -1,0 +1,95 @@
+
+{% extends "base.html" %}
+
+{% block title %} Registro {% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+
+    <div class="col-md-6 col-lg-4">
+
+        <!-- Tarjeta de registro -->
+        <div class="card shadow">
+
+            <!-- Encabezado -->
+            <div class="card-header text-center bg-primary text-white">
+
+                <h4 class="mb-0">Registro de Usuario</h4>
+
+            </div>
+
+            <!-- Cuerpo -->
+            <div class="card-body p-4">
+
+                <form action="" method="POST">
+
+                    <!-- Nombre de usuario -->
+                    <div class="mb-3">
+
+                        <label for="username" class="form-label">
+                            Nombre de usuario
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="username"
+                            name="username"
+                            placeholder="Ingrese un nombre de usuario"
+                            required
+                        >
+
+                    </div>
+
+                    <!-- Contraseña -->
+                    <div class="mb-3">
+
+                        <label for="password" class="form-label">
+                            Contraseña
+                        </label>
+
+                        <input
+                            type="password"
+                            class="form-control"
+                            id="password"
+                            name="password"
+                            placeholder="Ingrese una contraseña"
+                            required
+                        >
+
+                    </div>
+
+                    <!-- Botón -->
+                    <div class="d-grid">
+
+                        <button type="submit" class="btn btn-primary">
+                            Registrarse
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- Pie de tarjeta -->
+            <div class="card-footer text-center">
+
+                <small>
+                    ¿Ya tienes una cuenta?
+
+                    <a href="{{ url_for('auth.login') }}">
+                        Inicia sesión aquí
+                    </a>
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

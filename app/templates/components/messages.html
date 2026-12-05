@@ -1,0 +1,15 @@
+ {% with messages = get_flashed_messages(with_categories=true) %}  <!--Obtenemos los mensajes temporales que Flask haya almacenado -->
+    {% if messages %}  <!-- Comprobamos si existen mensajes -->
+        <div class="mt-2">
+            {% for category, message in messages %}   <!-- Recuperamos los 2 elementos del mensaje: category y message -->
+                <!--  Mostramos el mensaje -->
+                {% set bs_category = 'danger' if category in ['error', 'danger'] else category %}
+                <div class="alert alert-{{ bs_category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+{% endwith %}

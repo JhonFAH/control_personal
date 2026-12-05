@@ -1,0 +1,76 @@
+
+<!-- Aquí el usuario ya está autenticado. -->
+
+{% extends "base.html" %}
+
+{% block title %} Dashboard {% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Encabezado del Dashboard -->
+    <div class="row mb-4">
+
+        <div class="col-12">
+
+            <h2 class="fw-bold">
+                Panel de Administración
+            </h2>
+
+            <p class="text-muted">
+                Bienvenido al sistema de gestión.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- Información del usuario -->
+    <div class="row">
+
+        <div class="col-md-6 col-lg-4">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-primary text-white">
+
+                    <h5 class="mb-0">
+                        Información del usuario
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    <h6 class="text-muted">
+                        Usuario autenticado:
+                    </h6>
+
+                    <h4 class="fw-bold">
+                        {{ current_user.username }}
+                    </h4>
+
+                    <span class="badge bg-success">
+                        Sesión activa
+                    </span>
+
+                </div>
+
+                <div class="card-footer text-end">
+
+                    <small class="text-muted">
+                        Usuario del sistema
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
