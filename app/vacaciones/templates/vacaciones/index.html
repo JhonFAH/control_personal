@@ -1,0 +1,253 @@
+
+{# app/vacaciones/templates/vacaciones/index.html #}
+
+{% extends "base.html" %}
+
+{% block title %}
+    Gestión de vacaciones
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    {# Encabezado. #}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-calendar-check text-primary"></i>
+                Gestión de vacaciones
+            </h3>
+
+            <p class="text-muted mb-0">
+                Administración de solicitudes de vacaciones del personal.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('vacaciones.create') }}"
+           class="btn btn-primary">
+
+            <i class="bi bi-plus-circle"></i>
+            Nueva solicitud
+
+        </a>
+
+    </div>
+
+
+    {# Tabla de solicitudes. #}
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+
+            <h5 class="mb-0 fw-semibold">
+                Listado de solicitudes
+            </h5>
+
+        </div>
+
+        <div class="card-body">
+
+            {% if vacaciones %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+
+                                <th>N.º</th>
+                                <th>Empleado</th>
+                                <th>Fecha solicitud</th>
+                                <th>Inicio</th>
+                                <th>Finalización</th>
+                                <th>Días</th>
+                                <th>Estado</th>
+                                <th class="text-center">Acciones</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for vacacion in vacaciones %}
+
+                                <tr>
+
+                                    {# Identificador. #}
+                                    <td class="fw-semibold">
+                                        {{ vacacion.vacacion_id }}
+                                    </td>
+
+
+                                    {# Empleado. #}
+                                    <td>
+
+                                        <div class="fw-semibold">
+
+                                            {{ vacacion.empleado.nombre_emp }}
+                                            {{ vacacion.empleado.apellido_pat }}
+                                            {{ vacacion.empleado.apellido_mat }}
+
+                                        </div>
+
+                                    </td>
+
+
+                                    {# Fecha de solicitud. #}
+                                    <td>
+
+                                        {{ vacacion.fecha_solicitud_v.strftime('%d/%m/%Y') }}
+
+                                    </td>
+
+
+                                    {# Fecha de inicio. #}
+                                    <td>
+
+                                        {{ vacacion.fecha_inicio_v.strftime('%d/%m/%Y') }}
+
+                                    </td>
+
+
+                                    {# Fecha de finalización. #}
+                                    <td>
+
+                                        {{ vacacion.fecha_fin_v.strftime('%d/%m/%Y') }}
+
+                                    </td>
+
+
+                                    {# Días solicitados. #}
+                                    <td>
+
+                                        {{ vacacion.dias_solicitado }}
+
+                                    </td>
+
+
+                                    {# Estado de la solicitud. #}
+                                    <td>
+
+                                        {% if vacacion.estado_vacacion == 1 %}
+
+                                            <span class="badge bg-warning text-dark">
+                                                Pendiente
+                                            </span>
+
+                                        {% elif vacacion.estado_vacacion == 2 %}
+
+                                            <span class="badge bg-success">
+                                                Aprobada
+                                            </span>
+
+                                        {% elif vacacion.estado_vacacion == 3 %}
+
+                                            <span class="badge bg-danger">
+                                                Rechazada
+                                            </span>
+
+                                        {% elif vacacion.estado_vacacion == 4 %}
+
+                                            <span class="badge bg-secondary">
+                                                Cancelada
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge bg-dark">
+                                                Desconocido
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    {# Acciones. #}
+                                    <td class="text-center">
+
+                                        <div class="btn-group" role="group">
+
+                                            {# Consultar. #}
+                                            <a
+                                                href="{{ url_for('vacaciones.show', vacacion_id=vacacion.vacacion_id) }}"
+                                                class="btn btn-sm btn-outline-info"
+                                                title="Ver solicitud"
+                                            >
+
+                                                <i class="bi bi-eye"></i>
+
+                                            </a>
+
+
+                                            {# Editar solamente pendientes. #}
+                                            {% if vacacion.estado_vacacion == 1 %}
+
+                                                <a
+                                                    href="{{ url_for('vacaciones.edit', vacacion_id=vacacion.vacacion_id) }}"
+                                                    class="btn btn-sm btn-outline-primary"
+                                                    title="Editar solicitud"
+                                                >
+
+                                                    <i class="bi bi-pencil-square"></i>
+
+                                                </a>
+
+                                            {% endif %}
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                {# Cuando no existen solicitudes. #}
+                <div class="text-center py-5">
+
+                    <i class="bi bi-calendar-x display-3 text-muted"></i>
+
+                    <h5 class="mt-3">
+                        No existen solicitudes registradas
+                    </h5>
+
+                    <p class="text-muted">
+                        Todavía no se han registrado solicitudes de vacaciones.
+                    </p>
+
+                    <a href="{{ url_for('vacaciones.create') }}"
+                       class="btn btn-primary">
+
+                        <i class="bi bi-plus-circle"></i>
+                        Registrar solicitud
+
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

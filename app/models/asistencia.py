@@ -18,9 +18,11 @@ class Asistencia(db.Model):
     tipo_asistencia = db.Column(db.Integer,default=TipoAsistencia.ENTRADA,nullable=False)
     observacion_asistencia = db.Column(db.String(40),nullable=True)
 
-    # Relaciones
-    empleado = db.relationship("Empleado",backref=db.backref("asistencias", lazy=True))
-    tarjeta_control = db.relationship("TarjetaControl",backref=db.backref("asistencias", lazy=True))
+    # Relacion con tabla empleados.
+    empleado = db.relationship("Empleado",back_populates="asistencias")
+    
+    # Relacion con tabla tarjetas_control.
+    tarjeta_control = db.relationship("TarjetaControl",back_populates="asistencias")
 
     def __repr__(self):
         return (

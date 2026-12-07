@@ -18,7 +18,8 @@ class HorarioDetalle(db.Model):
     tipo_jornada = db.Column(db.Integer, nullable=False)
     cruza_medianoche = db.Column(db.Boolean, nullable=False, default=False)
 
-    horario_trabajo = db.relationship("HorarioTrabajo", back_populates="detalles")
+    # Relacion con tabla horarios_trabajo
+    horario_trabajo = db.relationship("HorarioTrabajo", back_populates="horarios_detalle")
 
     def __repr__(self):
         return (

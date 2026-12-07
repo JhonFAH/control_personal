@@ -3,7 +3,7 @@
 
 from flask import Flask
 from flask_migrate import Migrate
-from app.extensions import db, bcrypt, login_manager # Importamos los 3 elementos que definimos en extensions.py.
+from app.extensions import db, bcrypt, login_manager, csrf # Importamos los 3 elementos que definimos en extensions.py.
 
 migrate = Migrate()
 
@@ -43,6 +43,9 @@ def create_app():
     login_manager.init_app(app) # configura Flask-Login.
     migrate.init_app(app,db) # conecta Flask-Migrate con Flask y SQLAlchemy.
     
+    csrf.init_app(app) # Activamos la proteccion CSRF
+    
+    
     # Flask-Login necesita saber cómo recuperar un usuario cuando existe una sesión autenticada.
     @login_manager.user_loader # Creamos función que busca en la base de datos al usuario que tiene una sesión iniciada para que Flask-Login pueda reconocerlo.
     def load_user(user_id):
@@ -51,11 +54,14 @@ def create_app():
     # Importacion de Blueprints.
     from app.main import main_bp
     from app.auth import auth_bp
+    from app.puestos import puestos_bp
+    from app.empleados import empleados_bp
     
     # Registro de Blueprint.
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
-    
+    app.register_blueprint(puestos_bp)
+    app.register_blueprint(empleados_bp)
     
     # with app.app_context(): # Activar el contexto de la aplicación Flas, kpermite a Flask conocer cuál es la aplicación que se está ejecutando y acceder a sus configuraciones y extensiones.
     #     db.create_all()# Indicamos a sqlalchemy que cree las tablas correspondientes a los modelos registrados.

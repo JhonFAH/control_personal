@@ -23,6 +23,37 @@ class Empleado(db.Model):
 
     # Relación con la tabla usuarios (un empleado puede tener un usuario vinculado).
     usuarios = db.relationship("Usuario", backref="empleado", lazy=True)
+    
+    # Relacion con tablas contratos.
+    contratos = db.relationship("Contrato", back_populates="empleado")
+
+     # Relación con el histórico de sueldos.
+    historicos_sueldo = db.relationship(
+        "HistoricoSueldo",
+        back_populates="empleado"
+    )
+
+    # Relación con tabla vacaciones.
+    vacaciones = db.relationship(
+        "Vacacion",
+        back_populates="empleado"
+    )
+
+    # Relacion con vacaciones_saldo.
+    vacaciones_saldo = db.relationship(
+        "VacacionSaldo",
+        back_populates="empleado",
+    )
+    
+    # Relacion con tabla empleados_tarjetas.
+    empleados_tarjetas = db.relationship("EmpleadoTarjeta", back_populates="empleado")
+    
+    # Relacion con tabla asistencias.
+    asistencias = db.relationship("Asistencia", back_populates="empleado")
+    
+
+    # Relacion con tabla  empleados_horarios.
+    empleados_horarios = db.relationship("EmpleadoHorario", back_populates="empleado")
 
     # Método para representar el objeto en consola o logs.
     def __repr__(self):

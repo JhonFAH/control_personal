@@ -20,7 +20,7 @@ class VacacionSaldo(db.Model):
     dias_acumulados = db.Column(db.Numeric(5, 1), nullable=False, default=0)
     fecha_creacion_registro = db.Column(db.Date, nullable=False)
 
-    # Relacion.
+    # Relacion con tabla empleado.
     empleado = db.relationship("Empleado", back_populates="vacaciones_saldo")
 
     def __repr__(self):

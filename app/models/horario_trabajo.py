@@ -11,14 +11,15 @@ class HorarioTrabajo(db.Model):
     fecha_creacion_horario = db.Column(db.Date, nullable=False)
     estado_ht = db.Column(db.Integer, nullable=False, default=1)
 
-    # Relaciones.
-    detalles = db.relationship(
-        "HorarioDetalle",
-        back_populates="horario_trabajo",
-        cascade="all, delete-orphan",
-    )
-    asignaciones = db.relationship(
+    # Relacion con tabla empleados_horarios.
+    empleados_horarios = db.relationship(
         "EmpleadoHorario",
+        back_populates="horario_trabajo",
+    )
+    
+    # Relacion con tabla horarios_detalle.
+    horarios_detalle = db.relationship(
+        "HorarioDetalle",
         back_populates="horario_trabajo",
     )
 

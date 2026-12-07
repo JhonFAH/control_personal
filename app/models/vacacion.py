@@ -19,8 +19,9 @@ class Vacacion(db.Model):
     fecha_inicio_v = db.Column(db.Date, nullable=False)
     fecha_fin_v = db.Column(db.Date, nullable=False)
 
-    # Relacion.
+    # Relacion con tabla empleados.
     empleado = db.relationship("Empleado", back_populates="vacaciones")
+
 
     def __repr__(self):
         return (

@@ -1,0 +1,96 @@
+
+{% extends "base.html" %}
+
+{% block title %}Detalle del histórico de sueldo{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="card shadow-sm">
+
+        <div class="card-header bg-info text-white">
+
+            <h4 class="mb-0">
+                <i class="bi bi-file-earmark-text"></i>
+                Detalle del histórico de sueldo
+            </h4>
+
+        </div>
+
+        <div class="card-body">
+
+            {% set modo = 'ver' %}
+
+            {% set form_action = url_for(
+                'historicos_sueldos.show',
+                historico_id=historico.historico_sueldo_id
+            ) %}
+
+            {% include "historicos_sueldos/_form.html" %}
+
+
+            {# Mostrar opción para finalizar si está vigente. #}
+            {% if historico.fecha_fin_sueldo is none %}
+
+                <hr>
+
+                <h5 class="mb-3">
+                    Finalizar sueldo vigente
+                </h5>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('historicos_sueldos.finalizar', historico_id=historico.historico_sueldo_id) }}"
+                    onsubmit="return confirm('¿Está seguro de finalizar este sueldo?');"
+                >
+
+                    <div class="mb-3">
+
+                        <label for="fecha_fin_sueldo" class="form-label">
+                            Fecha de finalización
+                        </label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="fecha_fin_sueldo"
+                            name="fecha_fin_sueldo"
+                            min="{{ historico.fecha_inicio_sueldo.isoformat() }}"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="text-end">
+
+                        <button type="submit" class="btn btn-danger">
+
+                            <i class="bi bi-calendar-x"></i>
+                            Finalizar sueldo
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            {% else %}
+
+                <div class="alert alert-secondary mt-3">
+
+                    <i class="bi bi-check-circle"></i>
+
+                    Este período salarial ya se encuentra finalizado.
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

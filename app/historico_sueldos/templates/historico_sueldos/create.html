@@ -1,0 +1,44 @@
+
+{% extends "base.html" %}
+
+{% block title %}Registrar sueldo{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="card shadow-sm">
+
+        <div class="card-header bg-primary text-white">
+
+            <h4 class="mb-0">
+                <i class="bi bi-cash-stack"></i>
+                Registrar nuevo sueldo
+            </h4>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="alert alert-info">
+
+                <i class="bi bi-info-circle"></i>
+
+                Si el empleado tiene un sueldo vigente, este se finalizará
+                automáticamente un día antes de la fecha de inicio del nuevo sueldo.
+
+            </div>
+
+            {% set modo = 'crear' %}
+
+            {% set form_action = url_for('historicos_sueldos.create') %}
+
+            {% include "historicos_sueldos/_form.html" %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

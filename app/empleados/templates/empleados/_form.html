@@ -1,0 +1,258 @@
+
+<!-- ================================================= -->
+<!-- FORMULARIO REUTILIZABLE DE EMPLEADOS -->
+<!-- ================================================= -->
+<h3 class="mb-4">{{ form_title }}</h3>
+
+<div class="container-fluid">
+
+    <form method="POST" action="{{ form_action }}">
+
+        {# Protección CSRF. #}
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <div class="row g-3">
+
+            <!-- NOMBRES -->
+            <div class="col-md-6">
+
+                <label for="nombre_emp" class="form-label">
+                    Nombres *
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="nombre_emp"
+                    name="nombre_emp"
+                    value="{{ request.form.get('nombre_emp', empleado.nombre_emp if empleado else '') }}"
+                    maxlength="100"
+                    required
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- APELLIDO PATERNO -->
+            <div class="col-md-3">
+
+                <label for="apellido_pat" class="form-label">
+                    Apellido paterno *
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="apellido_pat"
+                    name="apellido_pat"
+                    value="{{ request.form.get('apellido_pat', empleado.apellido_pat if empleado else '') }}"
+                    maxlength="100"
+                    required
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- APELLIDO MATERNO -->
+            <div class="col-md-3">
+
+                <label for="apellido_mat" class="form-label">
+                    Apellido materno
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="apellido_mat"
+                    name="apellido_mat"
+                    value="{{ request.form.get('apellido_mat', empleado.apellido_mat if empleado else '') }}"
+                    maxlength="100"
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- CÉDULA DE IDENTIDAD -->
+            <div class="col-md-4">
+
+                <label for="ci_emp" class="form-label">
+                    Cédula de identidad *
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="ci_emp"
+                    name="ci_emp"
+                    value="{{ request.form.get('ci_emp', empleado.ci_emp if empleado else '') }}"
+                    maxlength="20"
+                    required
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- EXTENSIÓN -->
+            <div class="col-md-2">
+
+                <label for="ci_extencion_emp" class="form-label">
+                    Extensión *
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="ci_extencion_emp"
+                    name="ci_extencion_emp"
+                    value="{{ request.form.get('ci_extencion_emp', empleado.ci_extencion_emp if empleado else '') }}"
+                    maxlength="5"
+                    required
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- FECHA DE NACIMIENTO -->
+            <div class="col-md-3">
+
+                <label for="fecha_nac_emp" class="form-label">
+                    Fecha de nacimiento
+                </label>
+
+                <input
+                    type="date"
+                    class="form-control"
+                    id="fecha_nac_emp"
+                    name="fecha_nac_emp"
+                    value="{{ request.form.get('fecha_nac_emp', empleado.fecha_nac_emp.strftime('%Y-%m-%d') if empleado and empleado.fecha_nac_emp else '') }}"
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- CELULAR -->
+            <div class="col-md-3">
+
+                <label for="celular" class="form-label">
+                    Celular
+                </label>
+
+                <input
+                    type="tel"
+                    class="form-control"
+                    id="celular"
+                    name="celular"
+                    value="{{ request.form.get('celular', empleado.celular if empleado else '') }}"
+                    maxlength="20"
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- CORREO ELECTRÓNICO -->
+            <div class="col-md-6">
+
+                <label for="email" class="form-label">
+                    Correo electrónico
+                </label>
+
+                <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    value="{{ request.form.get('email', empleado.email if empleado else '') }}"
+                    maxlength="120"
+                    {% if readonly %}disabled{% endif %}
+                >
+
+            </div>
+
+
+            <!-- ESTADO DEL EMPLEADO -->
+            <div class="col-md-3">
+
+                <label for="estado_empleado" class="form-label">
+                    Estado
+                </label>
+
+                <select
+                    class="form-select"
+                    id="estado_empleado"
+                    name="estado_empleado"
+                    {% if readonly %}disabled{% endif %}
+                >
+
+                    <option
+                        value="1"
+                        {% if request.form.get('estado_empleado', empleado.estado_empleado|string if empleado else '1') == '1' %}
+                            selected
+                        {% endif %}
+                    >
+                        Activo
+                    </option>
+
+                    <option
+                        value="0"
+                        {% if request.form.get('estado_empleado', empleado.estado_empleado|string if empleado else '1') == '0' %}
+                            selected
+                        {% endif %}
+                    >
+                        Inactivo
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================= -->
+        <!-- BOTONES -->
+        <!-- ================================================= -->
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+
+            {% if not readonly %}
+
+                <button type="submit" class="btn btn-primary px-4">
+
+                    <i class="bi bi-save me-1"></i>
+                    {{ submit_text }}
+
+                </button>
+
+            {% endif %}
+
+            <a
+                href="{{ url_for('empleados.index') }}"
+                class="btn btn-secondary px-4"
+            >
+
+                <i class="bi bi-arrow-left me-1"></i>
+
+                {% if readonly %}
+                    Volver
+                {% else %}
+                    Cancelar
+                {% endif %}
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>

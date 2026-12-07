@@ -1,0 +1,159 @@
+
+{# app/vacaciones/templates/vacaciones/_form.html #}
+
+{# Formulario reutilizable para crear y editar vacaciones. #}
+
+<form method="POST" action="{{ form_action }}">
+
+    <div class="row">
+
+        {# Selección del empleado. #}
+        <div class="col-md-12 mb-3">
+
+            <label for="empleado_id" class="form-label">
+                Empleado <span class="text-danger">*</span>
+            </label>
+
+            <select
+                class="form-select {% if errores.get('empleado_id') %}is-invalid{% endif %}"
+                id="empleado_id"
+                name="empleado_id"
+                required
+            >
+
+                <option value="">Seleccione un empleado</option>
+
+                {% for empleado in empleados %}
+
+                    <option
+                        value="{{ empleado.empleado_id }}"
+                        {% if request.form.get('empleado_id', vacacion.empleado_id if vacacion else '')|string == empleado.empleado_id|string %}
+                            selected
+                        {% endif %}
+                    >
+
+                        {{ empleado.nombre_emp }}
+                        {{ empleado.apellido_pat }}
+                        {{ empleado.apellido_mat }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            {% if errores.get('empleado_id') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('empleado_id') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {# Fecha de inicio. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="fecha_inicio_v" class="form-label">
+                Fecha de inicio <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="date"
+                class="form-control {% if errores.get('fecha_inicio_v') %}is-invalid{% endif %}"
+                id="fecha_inicio_v"
+                name="fecha_inicio_v"
+                value="{{ request.form.get('fecha_inicio_v', vacacion.fecha_inicio_v.strftime('%Y-%m-%d') if vacacion and vacacion.fecha_inicio_v else '') }}"
+                required
+            >
+
+            {% if errores.get('fecha_inicio_v') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('fecha_inicio_v') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {# Fecha de finalización. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="fecha_fin_v" class="form-label">
+                Fecha de finalización <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="date"
+                class="form-control {% if errores.get('fecha_fin_v') %}is-invalid{% endif %}"
+                id="fecha_fin_v"
+                name="fecha_fin_v"
+                value="{{ request.form.get('fecha_fin_v', vacacion.fecha_fin_v.strftime('%Y-%m-%d') if vacacion and vacacion.fecha_fin_v else '') }}"
+                required
+            >
+
+            {% if errores.get('fecha_fin_v') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('fecha_fin_v') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {# Cantidad de días solicitados. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="dias_solicitado" class="form-label">
+                Días solicitados <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="number"
+                class="form-control {% if errores.get('dias_solicitado') %}is-invalid{% endif %}"
+                id="dias_solicitado"
+                name="dias_solicitado"
+                min="0.1"
+                max="9999.9"
+                step="0.1"
+                value="{{ request.form.get('dias_solicitado', vacacion.dias_solicitado if vacacion else '') }}"
+                placeholder="Ej. 5 o 5.5"
+                required
+            >
+
+            {% if errores.get('dias_solicitado') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('dias_solicitado') }}
+                </div>
+            {% endif %}
+
+            <div class="form-text">
+                Puede ingresar cantidades enteras o decimales.
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {# Botones del formulario. #}
+    <div class="d-flex justify-content-end gap-2 mt-4">
+
+        <a
+            href="{{ url_for('vacaciones.index') }}"
+            class="btn btn-secondary"
+        >
+            <i class="bi bi-arrow-left"></i>
+            Cancelar
+        </a>
+
+        <button type="submit" class="btn btn-primary">
+
+            <i class="bi bi-save"></i>
+            {{ submit_text }}
+
+        </button>
+
+    </div>
+
+</form>

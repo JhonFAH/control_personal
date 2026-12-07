@@ -1,0 +1,30 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Editar contrato
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="card shadow-sm">
+
+        <div class="card-header bg-warning">
+            <h4 class="mb-0">
+                Editar contrato #{{ contrato.contrato_id }}
+            </h4>
+        </div>
+
+        <div class="card-body">
+
+            {% include "contratos/_form.html" %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

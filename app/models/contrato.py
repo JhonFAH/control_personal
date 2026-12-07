@@ -28,11 +28,14 @@ class Contrato(db.Model):
     fecha_creacion_contrato = db.Column(db.Date, nullable=False)
 
     empleado = db.relationship("Empleado", back_populates="contratos")
+    
+    # Relacion con puestos.
     puesto = db.relationship("Puesto", back_populates="contratos")
+    
+    # Relacion con historico_sueldos
     historicos_sueldo = db.relationship(
         "HistoricoSueldo",
         back_populates="contrato",
-        cascade="all, delete-orphan",
     )
 
     def __repr__(self):

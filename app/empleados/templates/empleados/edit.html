@@ -1,0 +1,25 @@
+
+{% extends "base.html" %} {# Heredamos de la plantilla base. #}
+
+{% block title %}Editar empleado{% endblock %}
+
+{% block content %}
+
+    <div class="container mt-4">
+
+        {% with
+            empleado=empleado,
+            readonly=False,
+            form_title="Editar empleado",
+            submit_text="Actualizar empleado",
+            form_action=url_for('empleados.editar', empleado_id=empleado.empleado_id)
+        %}
+
+            <!-- Incluimos el formulario reutilizable. -->
+            {% include "empleados/_form.html" %}
+
+        {% endwith %}
+
+    </div>
+
+{% endblock %}

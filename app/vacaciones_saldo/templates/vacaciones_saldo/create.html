@@ -1,0 +1,76 @@
+
+{# app/vacaciones_saldo/templates/vacaciones_saldo/create.html #}
+
+{% extends "base.html" %}
+
+{% block title %}
+    Registrar saldo de vacaciones
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    {# Encabezado. #}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h3 class="fw-bold mb-1">
+
+                <i class="bi bi-calendar-plus text-primary"></i>
+                Registrar saldo de vacaciones
+
+            </h3>
+
+            <p class="text-muted mb-0">
+
+                Registre los días de vacaciones correspondientes al empleado.
+
+            </p>
+
+        </div>
+
+        <a
+            href="{{ url_for('vacaciones_saldo.index') }}"
+            class="btn btn-outline-secondary"
+        >
+
+            <i class="bi bi-arrow-left"></i>
+            Volver
+
+        </a>
+
+    </div>
+
+
+    {# Formulario. #}
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+
+            <h5 class="mb-0 fw-semibold">
+
+                Información del saldo
+
+            </h5>
+
+        </div>
+
+
+        <div class="card-body p-4">
+
+            {% set form_action = url_for('vacaciones_saldo.create') %}
+
+            {% set submit_text = 'Registrar saldo' %}
+
+            {% include "vacaciones_saldo/_form.html" %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

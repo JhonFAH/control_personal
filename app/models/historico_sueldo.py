@@ -24,8 +24,10 @@ class HistoricoSueldo(db.Model):
     fecha_fin_sueldo = db.Column(db.Date, nullable=True)
     fecha_registro_hs = db.Column(db.Date, nullable=False)
 
-    # Relaciones.
+    # Relacion con Empleado.
     empleado = db.relationship("Empleado", back_populates="historicos_sueldo")
+    
+    # Relacion con contratos.
     contrato = db.relationship("Contrato", back_populates="historicos_sueldo")
 
     def __repr__(self):

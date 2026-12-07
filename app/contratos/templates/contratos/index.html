@@ -1,0 +1,181 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Gestión de contratos
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    {# Encabezado de la página. #}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h3>Gestión de contratos</h3>
+            <p class="text-muted mb-0">
+                Administración de contratos laborales.
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('contratos.create') }}"
+            class="btn btn-primary"
+        >
+            <i class="bi bi-plus-circle"></i>
+            Nuevo contrato
+        </a>
+
+    </div>
+
+
+    {# Tabla de contratos. #}
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover table-striped align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Empleado</th>
+                            <th>Puesto</th>
+                            <th>Inicio</th>
+                            <th>Finalización</th>
+                            <th>Sueldo</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for contrato in contratos %}
+
+                        <tr>
+
+                            <td>
+                                {{ contrato.contrato_id }}
+                            </td>
+
+                            <td>
+                                Empleado #{{ contrato.empleado_id }}
+                            </td>
+
+                            <td>
+                                Puesto #{{ contrato.puesto_id }}
+                            </td>
+
+                            <td>
+                                {{ contrato.fecha_inicio_c.strftime('%d/%m/%Y') }}
+                            </td>
+
+                            <td>
+                                {% if contrato.fecha_fin_c %}
+                                    {{ contrato.fecha_fin_c.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    <span class="text-muted">Indefinido</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                Bs. {{ "%.2f"|format(contrato.sueldo_acordado) }}
+                            </td>
+
+                            <td>
+
+                                {% if contrato.estado_contrato == 1 %}
+
+                                    <span class="badge bg-success">
+                                        Activo
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge bg-secondary">
+                                        Inactivo
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                <div class="d-flex gap-1">
+
+                                    {# Consultar contrato. #}
+                                    <a
+                                        href="{{ url_for('contratos.show', contrato_id=contrato.contrato_id) }}"
+                                        class="btn btn-sm btn-info"
+                                        title="Ver detalles"
+                                    >
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+
+
+                                    {% if contrato.estado_contrato == 1 %}
+
+                                        {# Editar contrato. #}
+                                        <a
+                                            href="{{ url_for('contratos.edit', contrato_id=contrato.contrato_id) }}"
+                                            class="btn btn-sm btn-warning"
+                                            title="Editar"
+                                        >
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+
+                                        {# Desactivar contrato. #}
+                                        <form
+                                            action="{{ url_for('contratos.desactivar', contrato_id=contrato.contrato_id) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('¿Está seguro de desactivar este contrato?');"
+                                        >
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm btn-danger"
+                                                title="Desactivar"
+                                            >
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                No existen contratos registrados.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

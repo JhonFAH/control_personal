@@ -1,0 +1,136 @@
+
+{# Formulario reutilizable para crear, editar y visualizar puestos. #}
+
+<div class="card shadow-sm">
+
+    {# Encabezado del formulario. #}
+    <div class="card-header bg-primary text-white">
+
+        <h4 class="mb-0">
+            <i class="bi bi-briefcase"></i>
+            {{ form_title }}
+        </h4>
+
+    </div>
+
+    <div class="card-body">
+
+        {# Formulario HTML. #}
+        <form method="POST" action="{{ form_action }}">
+
+            {# Campo: nombre del puesto. #}
+            <div class="mb-3">
+
+                <label for="nombre_puesto" class="form-label">
+                    Nombre del puesto
+                    <span class="text-danger">*</span>
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control {% if errores.get('nombre_puesto') %}is-invalid{% endif %}"
+                    id="nombre_puesto"
+                    name="nombre_puesto"
+                    maxlength="35"
+                    value="{{ request.form.get('nombre_puesto', puesto.nombre_puesto if puesto else '') }}"
+                    {% if readonly %}readonly{% endif %}
+                >
+
+                {% if errores.get('nombre_puesto') %}
+                    <div class="invalid-feedback">
+                        {{ errores.get('nombre_puesto') }}
+                    </div>
+                {% endif %}
+
+            </div>
+
+            {# Campo: descripción del puesto. #}
+            <div class="mb-3">
+
+                <label for="descripcion_puesto" class="form-label">
+                    Descripción
+                </label>
+
+                <textarea
+                    class="form-control {% if errores.get('descripcion_puesto') %}is-invalid{% endif %}"
+                    id="descripcion_puesto"
+                    name="descripcion_puesto"
+                    rows="3"
+                    maxlength="50"
+                    {% if readonly %}readonly{% endif %}
+                >{{ request.form.get('descripcion_puesto', puesto.descripcion_puesto if puesto else '') }}</textarea>
+
+                {% if errores.get('descripcion_puesto') %}
+                    <div class="invalid-feedback">
+                        {{ errores.get('descripcion_puesto') }}
+                    </div>
+                {% endif %}
+
+            </div>
+
+            {# Mostramos información adicional cuando existe un puesto. #}
+            {% if puesto %}
+
+                <div class="mb-3">
+
+                    <label for="estado_puesto" class="form-label">
+                        Estado
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="estado_puesto"
+                        value="{{ 'Activo' if puesto.estado_puesto == 1 else 'Inactivo' }}"
+                        disabled
+                    >
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label for="fecha_creacion_puesto" class="form-label">
+                        Fecha de creación
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="fecha_creacion_puesto"
+                        value="{{ puesto.fecha_creacion_puesto }}"
+                        disabled
+                    >
+
+                </div>
+
+            {% endif %}
+
+            {# Botones del formulario. #}
+            <div class="d-flex justify-content-between mt-4">
+
+                <a href="{{ url_for('puestos.index') }}"
+                   class="btn btn-secondary">
+
+                    <i class="bi bi-arrow-left"></i>
+                    Volver
+
+                </a>
+
+                {% if not readonly %}
+
+                    <button type="submit" class="btn btn-primary">
+
+                        <i class="bi bi-save"></i>
+                        {{ submit_text }}
+
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

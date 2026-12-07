@@ -24,8 +24,11 @@ class EmpleadoHorario(db.Model):
     fecha_inicio = db.Column(db.Date, nullable=False)
     fecha_fin = db.Column(db.Date, nullable=True)
 
-    empleado = db.relationship("Empleado", back_populates="horarios_asignados")
-    horario_trabajo = db.relationship("HorarioTrabajo", back_populates="asignaciones")
+    # Relacion con tabla empleados.
+    empleado = db.relationship("Empleado", back_populates="empleados_horarios")
+    
+    # Relacion con tabla horarios_trabajo.
+    horario_trabajo = db.relationship("HorarioTrabajo", back_populates="empleados_horarios")
 
     def __repr__(self):
         return (

@@ -10,7 +10,7 @@ class Puesto(db.Model):
     estado_puesto = db.Column(db.Integer, nullable=False, default=1)
     fecha_creacion_puesto = db.Column(db.Date, nullable=False)
 
-    # Relacion.
+    # Relacion con contratos.
     contratos = db.relationship("Contrato", back_populates="puesto")
 
     def __repr__(self):

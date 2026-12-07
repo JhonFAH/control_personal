@@ -12,9 +12,11 @@ class EmpleadoTarjeta(db.Model):
     fecha_asignacion_tarjeta = db.Column(db.DateTime, default= datetime.utcnow, nullable=True)
     fecha_baja_tarjeta = db.Column(db.DateTime, default=datetime.utcnow, nullable=True)
 
-    # Relaciones
-    empleado = db.relationship("Empleado", backref=db.backref("empleados_tarjetas", lazy=True))
-    tarjeta_control = db.relationship("TarjetaControl",backref=db.backref("empleados_tarjetas", lazy=True))
+    # Relacion con tabla empleados.
+    empleado = db.relationship("Empleado", back_populates="empleados_tarjetas")
+    
+    # Relacion con tabla tarjetas_control.
+    tarjeta_control = db.relationship("TarjetaControl",back_populates="empleados_tarjetas")
 
     def __repr__(self):
         return (

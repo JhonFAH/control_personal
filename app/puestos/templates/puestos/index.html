@@ -1,0 +1,219 @@
+
+{% extends "base.html" %}
+
+{% block title %}Gestión de puestos{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid mt-3">
+
+    {# ENCABEZADO #}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+            <h4 class="mb-0">
+                <i class="bi bi-briefcase"></i>
+                Gestión de puestos
+            </h4>
+        </div>
+
+        {# Botón para registrar un nuevo puesto. #}
+        <a href="{{ url_for('puestos.create') }}"
+           class="btn btn-primary btn-sm">
+
+            <i class="bi bi-plus-circle"></i>
+            Nuevo puesto
+
+        </a>
+
+    </div>
+
+
+    {# TABLA DE PUESTOS #}
+    <div class="table-responsive">
+
+        <table class="table table-striped table-bordered table-hover align-middle table-sm tabla-puestos">
+
+            <thead class="table-dark">
+
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre del puesto</th>
+                    <th>Descripción</th>
+                    <th>Fecha de creación</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for puesto in puestos %}
+
+                    <tr>
+
+                        {# ID #}
+                        <td class="text-center">
+                            {{ puesto.puesto_id }}
+                        </td>
+
+
+                        {# NOMBRE DEL PUESTO #}
+                        <td>
+                            {{ puesto.nombre_puesto }}
+                        </td>
+
+
+                        {# DESCRIPCIÓN #}
+                        <td>
+                            {{ puesto.descripcion_puesto or 'Sin descripción' }}
+                        </td>
+
+
+                        {# FECHA DE CREACIÓN #}
+                        <td class="text-nowrap">
+                            {{ puesto.fecha_creacion_puesto.strftime('%d/%m/%Y') if puesto.fecha_creacion_puesto else '-' }}
+                        </td>
+
+
+                        {# ESTADO #}
+                        <td class="text-center">
+
+                            {% if puesto.estado_puesto == 1 %}
+
+                                <span class="badge bg-success">
+                                    Activo
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">
+                                    Inactivo
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        {# ACCIONES #}
+                        <td class="text-center text-nowrap">
+
+                            {# CONSULTAR PUESTO #}
+                            <a href="{{ url_for('puestos.show', puesto_id=puesto.puesto_id) }}"
+                               class="btn btn-info btn-sm text-white"
+                               title="Ver detalles">
+
+                                <i class="bi bi-eye"></i>
+                                Ver
+
+                            </a>
+
+
+                            {# EDITAR PUESTO ACTIVO #}
+                            {% if puesto.estado_puesto == 1 %}
+
+                                <a href="{{ url_for('puestos.edit', puesto_id=puesto.puesto_id) }}"
+                                   class="btn btn-warning btn-sm"
+                                   title="Editar puesto">
+
+                                    <i class="bi bi-pencil-square"></i>
+                                    Editar
+
+                                </a>
+
+
+                                {# DESACTIVAR PUESTO #}
+                                <form method="POST"
+                                      action="{{ url_for('puestos.desactivar', puesto_id=puesto.puesto_id) }}"
+                                      class="d-inline">
+
+                                    {# Protección CSRF. #}
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
+
+                                    <button type="submit"
+                                            class="btn btn-danger btn-sm"
+                                            title="Desactivar puesto"
+                                            onclick="return confirm('¿Deseas desactivar este puesto?')">
+
+                                        <i class="bi bi-person-x"></i>
+                                        Desactivar
+
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    {# CUANDO NO EXISTEN PUESTOS #}
+                    <tr>
+
+                        <td colspan="6" class="text-center text-muted py-3">
+
+                            No existen puestos registrados.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+{# ================================================= #}
+{# ESTILOS PERSONALIZADOS DE LA TABLA #}
+{# ================================================= #}
+
+<style>
+
+    /* Reducimos el tamaño general de las letras. */
+    .tabla-puestos {
+        font-size: 0.82rem;
+    }
+
+    /* Encabezados de la tabla. */
+    .tabla-puestos thead th {
+        font-size: 0.80rem;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    /* Celdas de los registros. */
+    .tabla-puestos tbody td {
+        padding: 6px 10px;
+    }
+
+    /* Botones de acciones más compactos. */
+    .tabla-puestos .btn-sm {
+        font-size: 0.72rem;
+        padding: 3px 7px;
+    }
+
+    /* Insignias de estado. */
+    .tabla-puestos .badge {
+        font-size: 0.70rem;
+        font-weight: 500;
+    }
+
+</style>
+
+{% endblock %}

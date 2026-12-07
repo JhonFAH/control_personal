@@ -1,0 +1,23 @@
+
+{% extends "base.html" %} {# Heredamos de la plantilla base. #}
+
+{% block title %}Detalles del empleado{% endblock %}
+
+{% block content %}
+
+    <div class="container mt-4">
+
+        {% with
+            empleado=empleado,
+            readonly=True,
+            form_title="Detalles del empleado"
+        %}
+
+            <!-- Incluimos el formulario reutilizable. -->
+            {% include "empleados/_form.html" %}
+
+        {% endwith %}
+
+    </div>
+
+{% endblock %}

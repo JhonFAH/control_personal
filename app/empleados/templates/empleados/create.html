@@ -1,0 +1,45 @@
+{% extends "base.html" %} {# Heredamos de la plantilla base. #}
+
+{% block title %}Registrar empleado{% endblock %}
+
+{% block content %}
+
+    <div class="container mt-4">
+
+        <!--
+            Definimos variables temporales que serán utilizadas
+            por el formulario reutilizable _form.html.
+
+            empleado:
+            Como estamos registrando un empleado nuevo, no existe
+            todavía un objeto Empleado. Por eso enviamos None.
+
+            readonly:
+            Indica que los campos estarán habilitados.
+
+            form_title:
+            Título que aparecerá en el formulario.
+
+            submit_text:
+            Texto que aparecerá en el botón de guardar.
+
+            form_action:
+            Ruta que recibirá los datos enviados mediante POST.
+        -->
+
+        {% with
+            empleado=None,
+            readonly=False,
+            form_title="Registrar empleado",
+            submit_text="Guardar empleado",
+            form_action=url_for('empleados.crear')
+        %}
+
+            <!-- Incluimos el formulario reutilizable. -->
+            {% include "empleados/_form.html" %}
+
+        {% endwith %}
+
+    </div>
+
+{% endblock %}

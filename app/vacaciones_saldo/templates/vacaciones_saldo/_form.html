@@ -1,0 +1,216 @@
+
+{# app/vacaciones_saldo/templates/vacaciones_saldo/_form.html #}
+
+{# Formulario reutilizable para registrar y editar saldos. #}
+
+<form method="POST" action="{{ form_action }}">
+
+    <div class="row">
+
+        {# Selección del empleado. #}
+        <div class="col-md-12 mb-3">
+
+            <label for="empleado_id" class="form-label">
+                Empleado <span class="text-danger">*</span>
+            </label>
+
+            <select
+                class="form-select {% if errores.get('empleado_id') %}is-invalid{% endif %}"
+                id="empleado_id"
+                name="empleado_id"
+                required
+            >
+
+                <option value="">Seleccione un empleado</option>
+
+                {% for empleado in empleados %}
+
+                    <option
+                        value="{{ empleado.empleado_id }}"
+                        {% if request.form.get('empleado_id', saldo.empleado_id if saldo else '')|string == empleado.empleado_id|string %}
+                            selected
+                        {% endif %}
+                    >
+
+                        {{ empleado.nombre_emp }}
+                        {{ empleado.apellido_pat }}
+                        {{ empleado.apellido_mat }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            {% if errores.get('empleado_id') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('empleado_id') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {# Gestión. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="gestion" class="form-label">
+                Gestión <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="date"
+                class="form-control {% if errores.get('gestion') %}is-invalid{% endif %}"
+                id="gestion"
+                name="gestion"
+                value="{{ request.form.get('gestion', saldo.gestion.strftime('%Y-%m-%d') if saldo and saldo.gestion else '') }}"
+                required
+            >
+
+            {% if errores.get('gestion') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('gestion') }}
+                </div>
+            {% endif %}
+
+            <div class="form-text">
+                Seleccione el primer día de la gestión correspondiente.
+            </div>
+
+        </div>
+
+
+        {# Días otorgados. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="dias_otorgados" class="form-label">
+                Días otorgados <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="number"
+                class="form-control {% if errores.get('dias_otorgados') %}is-invalid{% endif %}"
+                id="dias_otorgados"
+                name="dias_otorgados"
+                min="0"
+                max="9999.9"
+                step="0.1"
+                value="{{ request.form.get('dias_otorgados', saldo.dias_otorgados if saldo else '') }}"
+                placeholder="Ej. 15"
+                required
+            >
+
+            {% if errores.get('dias_otorgados') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('dias_otorgados') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {# Días tomados. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="dias_tomados" class="form-label">
+                Días tomados <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="number"
+                class="form-control {% if errores.get('dias_tomados') %}is-invalid{% endif %}"
+                id="dias_tomados"
+                name="dias_tomados"
+                min="0"
+                max="9999.9"
+                step="0.1"
+                value="{{ request.form.get('dias_tomados', saldo.dias_tomados if saldo else '0') }}"
+                placeholder="Ej. 5"
+                required
+            >
+
+            {% if errores.get('dias_tomados') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('dias_tomados') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {# Días acumulados. #}
+        <div class="col-md-6 mb-3">
+
+            <label for="dias_acumulados" class="form-label">
+                Días acumulados <span class="text-danger">*</span>
+            </label>
+
+            <input
+                type="number"
+                class="form-control {% if errores.get('dias_acumulados') %}is-invalid{% endif %}"
+                id="dias_acumulados"
+                name="dias_acumulados"
+                min="0"
+                max="9999.9"
+                step="0.1"
+                value="{{ request.form.get('dias_acumulados', saldo.dias_acumulados if saldo else '0') }}"
+                placeholder="Ej. 3"
+                required
+            >
+
+            {% if errores.get('dias_acumulados') %}
+                <div class="invalid-feedback">
+                    {{ errores.get('dias_acumulados') }}
+                </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    {# Información sobre el cálculo. #}
+    <div class="alert alert-info d-flex align-items-start gap-2">
+
+        <i class="bi bi-info-circle-fill mt-1"></i>
+
+        <div>
+            <strong>Información:</strong>
+
+            Los días restantes se calcularán automáticamente
+            mediante la siguiente fórmula:
+
+            <br>
+
+            <strong>
+                Otorgados + Acumulados - Tomados
+            </strong>
+
+        </div>
+
+    </div>
+
+
+    {# Botones. #}
+    <div class="d-flex justify-content-end gap-2 mt-4">
+
+        <a
+            href="{{ url_for('vacaciones_saldo.index') }}"
+            class="btn btn-secondary"
+        >
+
+            <i class="bi bi-arrow-left"></i>
+            Cancelar
+
+        </a>
+
+        <button type="submit" class="btn btn-primary">
+
+            <i class="bi bi-save"></i>
+            {{ submit_text }}
+
+        </button>
+
+    </div>
+
+</form>
