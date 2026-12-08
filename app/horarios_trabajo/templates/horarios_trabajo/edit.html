@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Editar Horario{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with readonly=False, form_title="Editar Horario: " ~ horario.turno_ht, submit_text="Guardar cambios",
+            form_action=url_for('horarios_trabajo.edit', horario_id=horario.horario_trabajo_id), errores=errores, estados_ht=estados_ht %}
+        {% include "horarios_trabajo/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

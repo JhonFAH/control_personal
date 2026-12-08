@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Detalle de Asignación{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with asignacion=asignacion, readonly=True, form_title="Detalle de Asignación", submit_text="",
+            form_action=url_for('empleados_horarios.show', asignacion_id=asignacion.empleado_horario_id), errores={}, empleados=empleados, horarios=horarios, estados=estados %}
+        {% include "empleados_horarios/_form.html" %}
+    {% endwith %}
+    
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('empleados_horarios.index') }}" class="btn btn-secondary">Volver</a>
+        <a href="{{ url_for('empleados_horarios.edit', asignacion_id=asignacion.empleado_horario_id) }}" class="btn btn-warning">Editar</a>
+        <form method="post" action="{{ url_for('empleados_horarios.delete', asignacion_id=asignacion.empleado_horario_id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar esta asignación?');">
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

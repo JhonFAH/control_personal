@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Detalle del Horario{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with horario=horario, readonly=True, form_title="Detalle del Horario", submit_text="",
+            form_action=url_for('horarios_trabajo.show', horario_id=horario.horario_trabajo_id), errores={}, estados_ht=estados_ht %}
+        {% include "horarios_trabajo/_form.html" %}
+    {% endwith %}
+    
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('horarios_trabajo.index') }}" class="btn btn-secondary">Volver al listado</a>
+        <a href="{{ url_for('horarios_trabajo.edit', horario_id=horario.horario_trabajo_id) }}" class="btn btn-warning">Editar</a>
+    </div>
+</div>
+{% endblock %}

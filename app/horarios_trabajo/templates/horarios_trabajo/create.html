@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Registrar Horario{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with horario=None, readonly=False, form_title="Registrar nuevo horario", submit_text="Guardar Horario",
+            form_action=url_for('horarios_trabajo.create'), errores=errores, estados_ht=estados_ht %}
+        {% include "horarios_trabajo/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

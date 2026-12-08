@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Asignar Horario{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with asignacion=None, readonly=False, form_title="Asignar Horario a Empleado", submit_text="Guardar Asignación",
+            form_action=url_for('empleados_horarios.create'), errores=errores, empleados=empleados, horarios=horarios, estados=estados %}
+        {% include "empleados_horarios/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

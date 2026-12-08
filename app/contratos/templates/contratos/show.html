@@ -1,147 +1,82 @@
-
 {% extends "base.html" %}
 
-{% block title %}
-    Detalle del contrato
-{% endblock %}
+{% block title %}Detalle del contrato{% endblock %}
 
 {% block content %}
-
 <div class="container mt-4">
+    {# Formulario readonly #}
+    {% with
+        contrato=contrato,
+        readonly=True,
+        form_title="Detalle del contrato",
+        submit_text="",
+        form_action=url_for('contratos.show', contrato_id=contrato.contrato_id),
+        errores={},
+        empleados=empleados,
+        puestos=puestos,
+        tipos_contrato=tipos_contrato,
+        estados_contrato=estados_contrato
+    %}
+        {% include "contratos/_form.html" %}
+    {% endwith %}
 
-    <div class="card shadow-sm">
-
-        <div class="card-header bg-primary text-white">
-
-            <h4 class="mb-0">
-                Detalle del contrato #{{ contrato.contrato_id }}
-            </h4>
-
+    {# Histórico de sueldos #}
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Histórico de sueldos</h5>
+            <span class="badge bg-light text-dark">{{ historicos|length }} registro(s)</span>
         </div>
-
-        <div class="card-body">
-
-            <div class="row">
-
-                <div class="col-md-6 mb-3">
-                    <strong>Empleado:</strong>
-                    <p>Empleado #{{ contrato.empleado_id }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Puesto:</strong>
-                    <p>Puesto #{{ contrato.puesto_id }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Fecha de inicio:</strong>
-                    <p>{{ contrato.fecha_inicio_c.strftime('%d/%m/%Y') }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Fecha de finalización:</strong>
-
-                    <p>
-                        {% if contrato.fecha_fin_c %}
-                            {{ contrato.fecha_fin_c.strftime('%d/%m/%Y') }}
-                        {% else %}
-                            No definida
-                        {% endif %}
-                    </p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Fecha real de retiro:</strong>
-
-                    <p>
-                        {% if contrato.fecha_retiro_real %}
-                            {{ contrato.fecha_retiro_real.strftime('%d/%m/%Y') }}
-                        {% else %}
-                            No registrada
-                        {% endif %}
-                    </p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Motivo de retiro:</strong>
-
-                    <p>
-                        {{ contrato.motivo_retiro or 'No especificado' }}
-                    </p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Sueldo acordado:</strong>
-
-                    <p>
-                        Bs. {{ "%.2f"|format(contrato.sueldo_acordado) }}
-                    </p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Tipo de contrato:</strong>
-
-                    <p>{{ contrato.tipo_contrato }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Estado:</strong>
-
-                    <p>
-                        {% if contrato.estado_contrato == 1 %}
-
-                            <span class="badge bg-success">
-                                Activo
-                            </span>
-
-                        {% else %}
-
-                            <span class="badge bg-secondary">
-                                Inactivo
-                            </span>
-
-                        {% endif %}
-                    </p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Fecha de creación:</strong>
-
-                    <p>
-                        {{ contrato.fecha_creacion_contrato.strftime('%d/%m/%Y') }}
-                    </p>
-                </div>
-
-            </div>
-
-            <hr>
-
-            <div class="d-flex gap-2">
-
-                <a
-                    href="{{ url_for('contratos.index') }}"
-                    class="btn btn-secondary"
-                >
-                    Volver
-                </a>
-
-                {% if contrato.estado_contrato == 1 %}
-
-                    <a
-                        href="{{ url_for('contratos.edit', contrato_id=contrato.contrato_id) }}"
-                        class="btn btn-warning"
-                    >
-                        Editar contrato
-                    </a>
-
-                {% endif %}
-
-            </div>
-
+        <div class="card-body p-0">
+            <table class="table table-sm table-striped table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th><th>Sueldo</th><th>% Incremento</th><th>Motivo</th>
+                        <th>Inicio</th><th>Fin</th><th>Registrado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in historicos %}
+                    <tr>
+                        <td>{{ h.historico_sueldo_id }}</td>
+                        <td>{{ "{:,.2f}".format(h.sueldo) }}</td>
+                        <td>
+                            {% if h.porcentaje_incremento_aplicado is not none %}
+                                {{ h.porcentaje_incremento_aplicado }} %
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ h.motivo_incremento or "—" }}</td>
+                        <td>{{ h.fecha_inicio_sueldo }}</td>
+                        <td>
+                            {% if h.fecha_fin_sueldo %}
+                                {{ h.fecha_fin_sueldo }}
+                            {% else %}
+                                <span class="badge bg-success">Vigente</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ h.fecha_registro_hs }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-3">No hay registros en el histórico.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
     </div>
 
-</div>
+    {# Acciones #}
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('contratos.index') }}" class="btn btn-secondary">Volver al listado</a>
+        
+        {% if contrato.estado_contrato == 1 %}
+            <form method="post" action="{{ url_for('contratos.finalizar', contrato_id=contrato.contrato_id) }}" 
+                  class="d-inline" onsubmit="return confirm('¿Finalizar este contrato? Se registrará el retiro hoy.');">
+                <button type="submit" class="btn btn-outline-danger">Finalizar contrato</button>
+            </form>
+        {% endif %}
 
+        <a href="{{ url_for('contratos.edit', contrato_id=contrato.contrato_id) }}" class="btn btn-warning">Editar</a>
+    </div>
+</div>
 {% endblock %}

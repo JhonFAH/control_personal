@@ -13,7 +13,7 @@ class Vacacion(db.Model):
         index=True,
     )
     dias_solicitado = db.Column(db.Numeric(5, 1), nullable=False)
-    estado_vacacion = db.Column(db.Integer, nullable=False, default=1)
+    estado_vacacion = db.Column(db.Integer, nullable=False, default=1) # 1=Pendiente, 2=Aprobada, 3=Rechazada, 0=Cancelada
     fecha_solicitud_v = db.Column(db.Date, nullable=False)
     fecha_respuesta_v = db.Column(db.Date, nullable=True)
     fecha_inicio_v = db.Column(db.Date, nullable=False)

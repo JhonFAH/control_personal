@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Horarios de Trabajo{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h2>Horarios de Trabajo</h2>
+        <a href="{{ url_for('horarios_trabajo.create') }}" class="btn btn-primary">Nuevo horario</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Buscar por turno...">
+        </div>
+        <div class="col-auto">
+            <select name="estado" class="form-select">
+                <option value="">Todos los estados</option>
+                {% for value, label in estados_ht %}
+                    <option value="{{ value }}" {% if estado == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Filtrar</button></div>
+    </form>
+
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Turno</th>
+                <th>Tolerancia de Atraso</th>
+                <th>Fecha de Creación</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in horarios %}
+            <tr>
+                <td>{{ h.horario_trabajo_id }}</td>
+                <td><strong>{{ h.turno_ht }}</strong></td>
+                <td>{{ h.tolerancia_atrazo_ht.strftime('%H:%M') }} min</td>
+                <td>{{ h.fecha_creacion_horario }}</td>
+                <td>
+                    {% if h.estado_ht == 1 %}
+                        <span class="badge bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Inactivo</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    <a href="{{ url_for('horarios_trabajo.show', horario_id=h.horario_trabajo_id) }}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{{ url_for('horarios_trabajo.edit', horario_id=h.horario_trabajo_id) }}" class="btn btn-sm btn-warning">Editar</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No se encontraron horarios registrados.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

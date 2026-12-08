@@ -1,0 +1,152 @@
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
+
+{% macro err(field) -%}
+    {% if errores and errores[field] %}<div class="invalid-feedback d-block">{{ errores[field] }}</div>{% endif %}
+{%- endmacro %}
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ form_title or "Horario de Trabajo" }}</h5>
+    </div>
+
+    <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {# --- DATOS DEL MAESTRO (Cabecera) --- #}
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Nombre del Turno <span class="text-danger">*</span></label>
+                    <input type="text" name="turno_ht" maxlength="10" class="form-control {{ cls('turno_ht') }}"
+                           value="{{ horario.turno_ht if horario else '' }}" placeholder="Ej. Mañana, Noche" {% if readonly %}readonly{% endif %}>
+                    {{ err('turno_ht') }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Tolerancia de Atraso (HH:MM) <span class="text-danger">*</span></label>
+                    <input type="time" name="tolerancia_atrazo_ht" class="form-control {{ cls('tolerancia_atrazo_ht') }}"
+                           value="{{ horario.tolerancia_atrazo_ht.strftime('%H:%M') if horario and horario.tolerancia_atrazo_ht else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('tolerancia_atrazo_ht') }}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Estado</label>
+                    <select name="estado_ht" class="form-select {{ cls('estado_ht') }}" {% if readonly %}disabled{% endif %}>
+                        {% for value, label in estados_ht %}
+                            <option value="{{ value }}" {% if (horario and horario.estado_ht == value) or (not horario and value == 1) %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <hr>
+            <h5 class="mb-3">Plantilla de Horarios por Día</h5>
+
+            {# --- DATOS DEL DETALLE (Tabla Dinámica) --- #}
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle" id="tabla-detalles">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Día de la Semana</th>
+                            <th>Hora Entrada</th>
+                            <th>Hora Salida</th>
+                            <th>¿Cruza Medianoche?</th>
+                            {% if not readonly %}<th>Acción</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# Si estamos editando, mostramos los detalles existentes #}
+                        {% if horario and horario.horarios_detalle %}
+                            {% for det in horario.horarios_detalle %}
+                            <tr>
+                                <td>
+                                    <select name="dia_semana[]" class="form-select" {% if readonly %}disabled{% endif %}>
+                                        {% for val, dia in dias_semana_catalogo %}
+                                            <option value="{{ val }}" {% if det.dia_semana == val %}selected{% endif %}>{{ dia }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td><input type="time" name="hora_inicio[]" class="form-control" value="{{ det.hora_inicio.strftime('%H:%M') if det.hora_inicio else '' }}" {% if readonly %}readonly{% endif %}></td>
+                                <td><input type="time" name="hora_fin[]" class="form-control" value="{{ det.hora_fin.strftime('%H:%M') if det.hora_fin else '' }}" {% if readonly %}readonly{% endif %}></td>
+                                <td class="text-center">
+                                    <input type="checkbox" name="cruza_medianoche[]" value="1" {% if det.cruza_medianoche %}checked{% endif %} {% if readonly %}disabled{% endif %}>
+                                </td>
+                                {% if not readonly %}
+                                <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            {# Fila por defecto para CREATE #}
+                            <tr>
+                                <td>
+                                    <select name="dia_semana[]" class="form-select" {% if readonly %}disabled{% endif %}>
+                                        {% for val, dia in dias_semana_catalogo %}
+                                            <option value="{{ val }}">{{ dia }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td><input type="time" name="hora_inicio[]" class="form-control" {% if readonly %}readonly{% endif %}></td>
+                                <td><input type="time" name="hora_fin[]" class="form-control" {% if readonly %}readonly{% endif %}></td>
+                                <td class="text-center"><input type="checkbox" name="cruza_medianoche[]" value="1" {% if readonly %}disabled{% endif %}></td>
+                                {% if not readonly %}
+                                <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
+                                {% endif %}
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if not readonly %}
+            <button type="button" class="btn btn-outline-success btn-sm mb-4" id="btn-agregar-fila">
+                + Agregar Día
+            </button>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('horarios_trabajo.index') }}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">{{ submit_text or 'Guardar' }}</button>
+            </div>
+            {% else %}
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('horarios_trabajo.index') }}" class="btn btn-secondary">Volver</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{# --- JAVASCRIPT PARA AGREGAR FILAS --- #}
+{% if not readonly %}
+<script>
+document.getElementById('btn-agregar-fila').addEventListener('click', function() {
+    const tbody = document.querySelector('#tabla-detalles tbody');
+    const nuevaFila = document.createElement('tr');
+    
+    // HTML interno de la nueva fila
+    nuevaFila.innerHTML = `
+        <td>
+            <select name="dia_semana[]" class="form-select">
+                {% for val, dia in dias_semana_catalogo %}
+                    <option value="{{ val }}">{{ dia }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td><input type="time" name="hora_inicio[]" class="form-control"></td>
+        <td><input type="time" name="hora_fin[]" class="form-control"></td>
+        <td class="text-center"><input type="checkbox" name="cruza_medianoche[]" value="1"></td>
+        <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
+    `;
+    
+    tbody.appendChild(nuevaFila);
+});
+</script>
+{% endif %}

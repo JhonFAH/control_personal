@@ -1,216 +1,91 @@
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
 
-{# app/vacaciones_saldo/templates/vacaciones_saldo/_form.html #}
+{% macro err(field) -%}
+    {% if errores and errores[field] %}
+        <div class="invalid-feedback d-block">{{ errores[field] }}</div>
+    {% endif %}
+{%- endmacro %}
 
-{# Formulario reutilizable para registrar y editar saldos. #}
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
 
-<form method="POST" action="{{ form_action }}">
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ form_title or "Saldo de Vacaciones" }}</h5>
+    </div>
 
-    <div class="row">
+    <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
 
-        {# Selección del empleado. #}
-        <div class="col-md-12 mb-3">
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
+            
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            <label for="empleado_id" class="form-label">
-                Empleado <span class="text-danger">*</span>
-            </label>
-
-            <select
-                class="form-select {% if errores.get('empleado_id') %}is-invalid{% endif %}"
-                id="empleado_id"
-                name="empleado_id"
-                required
-            >
-
-                <option value="">Seleccione un empleado</option>
-
-                {% for empleado in empleados %}
-
-                    <option
-                        value="{{ empleado.empleado_id }}"
-                        {% if request.form.get('empleado_id', saldo.empleado_id if saldo else '')|string == empleado.empleado_id|string %}
-                            selected
-                        {% endif %}
-                    >
-
-                        {{ empleado.nombre_emp }}
-                        {{ empleado.apellido_pat }}
-                        {{ empleado.apellido_mat }}
-
-                    </option>
-
-                {% endfor %}
-
-            </select>
-
-            {% if errores.get('empleado_id') %}
-                <div class="invalid-feedback">
-                    {{ errores.get('empleado_id') }}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Empleado <span class="text-danger">*</span></label>
+                    <select name="empleado_id" class="form-select {{ cls('empleado_id') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for e in empleados %}
+                            <option value="{{ e.empleado_id }}"
+                                {% if saldo and saldo.empleado_id == e.empleado_id %}selected{% endif %}>
+                                {{ e.apellido_pat }} {{ e.apellido_mat }}, {{ e.nombre_emp }}
+                                {% if e.cod_emp %} — {{ e.cod_emp }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {{ err('empleado_id') }}
                 </div>
-            {% endif %}
 
-        </div>
-
-
-        {# Gestión. #}
-        <div class="col-md-6 mb-3">
-
-            <label for="gestion" class="form-label">
-                Gestión <span class="text-danger">*</span>
-            </label>
-
-            <input
-                type="date"
-                class="form-control {% if errores.get('gestion') %}is-invalid{% endif %}"
-                id="gestion"
-                name="gestion"
-                value="{{ request.form.get('gestion', saldo.gestion.strftime('%Y-%m-%d') if saldo and saldo.gestion else '') }}"
-                required
-            >
-
-            {% if errores.get('gestion') %}
-                <div class="invalid-feedback">
-                    {{ errores.get('gestion') }}
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Gestión (Año) <span class="text-danger">*</span></label>
+                    <input type="number" name="gestion" min="2000" max="2100" class="form-control {{ cls('gestion') }}"
+                           value="{{ saldo.gestion.year if saldo and saldo.gestion else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('gestion') }}
                 </div>
-            {% endif %}
-
-            <div class="form-text">
-                Seleccione el primer día de la gestión correspondiente.
             </div>
 
-        </div>
-
-
-        {# Días otorgados. #}
-        <div class="col-md-6 mb-3">
-
-            <label for="dias_otorgados" class="form-label">
-                Días otorgados <span class="text-danger">*</span>
-            </label>
-
-            <input
-                type="number"
-                class="form-control {% if errores.get('dias_otorgados') %}is-invalid{% endif %}"
-                id="dias_otorgados"
-                name="dias_otorgados"
-                min="0"
-                max="9999.9"
-                step="0.1"
-                value="{{ request.form.get('dias_otorgados', saldo.dias_otorgados if saldo else '') }}"
-                placeholder="Ej. 15"
-                required
-            >
-
-            {% if errores.get('dias_otorgados') %}
-                <div class="invalid-feedback">
-                    {{ errores.get('dias_otorgados') }}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Días Otorgados <span class="text-danger">*</span></label>
+                    <input type="number" step="0.1" min="0" name="dias_otorgados" class="form-control {{ cls('dias_otorgados') }}"
+                           value="{{ saldo.dias_otorgados if saldo else '0' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('dias_otorgados') }}
                 </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Días Acumulados</label>
+                    <input type="number" step="0.1" min="0" name="dias_acumulados" class="form-control {{ cls('dias_acumulados') }}"
+                           value="{{ saldo.dias_acumulados if saldo else '0' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('dias_acumulados') }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Días Tomados</label>
+                    <input type="number" step="0.1" min="0" name="dias_tomados" class="form-control {{ cls('dias_tomados') }}"
+                           value="{{ saldo.dias_tomados if saldo else '0' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('dias_tomados') }}
+                </div>
+            </div>
+            
+            {% if saldo %}
+            <div class="alert alert-info py-2">
+                <strong>Días Restantes calculados:</strong> {{ saldo.dias_restantes }}
+            </div>
             {% endif %}
 
-        </div>
-
-
-        {# Días tomados. #}
-        <div class="col-md-6 mb-3">
-
-            <label for="dias_tomados" class="form-label">
-                Días tomados <span class="text-danger">*</span>
-            </label>
-
-            <input
-                type="number"
-                class="form-control {% if errores.get('dias_tomados') %}is-invalid{% endif %}"
-                id="dias_tomados"
-                name="dias_tomados"
-                min="0"
-                max="9999.9"
-                step="0.1"
-                value="{{ request.form.get('dias_tomados', saldo.dias_tomados if saldo else '0') }}"
-                placeholder="Ej. 5"
-                required
-            >
-
-            {% if errores.get('dias_tomados') %}
-                <div class="invalid-feedback">
-                    {{ errores.get('dias_tomados') }}
-                </div>
-            {% endif %}
-
-        </div>
-
-
-        {# Días acumulados. #}
-        <div class="col-md-6 mb-3">
-
-            <label for="dias_acumulados" class="form-label">
-                Días acumulados <span class="text-danger">*</span>
-            </label>
-
-            <input
-                type="number"
-                class="form-control {% if errores.get('dias_acumulados') %}is-invalid{% endif %}"
-                id="dias_acumulados"
-                name="dias_acumulados"
-                min="0"
-                max="9999.9"
-                step="0.1"
-                value="{{ request.form.get('dias_acumulados', saldo.dias_acumulados if saldo else '0') }}"
-                placeholder="Ej. 3"
-                required
-            >
-
-            {% if errores.get('dias_acumulados') %}
-                <div class="invalid-feedback">
-                    {{ errores.get('dias_acumulados') }}
-                </div>
-            {% endif %}
-
-        </div>
-
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('vacaciones_saldo.index') }}" class="btn btn-secondary">
+                    {{ 'Volver' if readonly else 'Cancelar' }}
+                </a>
+                {% if not readonly %}
+                    <button type="submit" class="btn btn-primary">{{ submit_text or 'Guardar' }}</button>
+                {% endif %}
+            </div>
+        </form>
     </div>
-
-
-    {# Información sobre el cálculo. #}
-    <div class="alert alert-info d-flex align-items-start gap-2">
-
-        <i class="bi bi-info-circle-fill mt-1"></i>
-
-        <div>
-            <strong>Información:</strong>
-
-            Los días restantes se calcularán automáticamente
-            mediante la siguiente fórmula:
-
-            <br>
-
-            <strong>
-                Otorgados + Acumulados - Tomados
-            </strong>
-
-        </div>
-
-    </div>
-
-
-    {# Botones. #}
-    <div class="d-flex justify-content-end gap-2 mt-4">
-
-        <a
-            href="{{ url_for('vacaciones_saldo.index') }}"
-            class="btn btn-secondary"
-        >
-
-            <i class="bi bi-arrow-left"></i>
-            Cancelar
-
-        </a>
-
-        <button type="submit" class="btn btn-primary">
-
-            <i class="bi bi-save"></i>
-            {{ submit_text }}
-
-        </button>
-
-    </div>
-
-</form>
+</div>

@@ -1,243 +1,48 @@
-
-{# app/vacaciones_saldo/templates/vacaciones_saldo/index.html #}
-
 {% extends "base.html" %}
-
-{% block title %}
-    Gestión de saldos de vacaciones
-{% endblock %}
-
-
+{% block title %}Saldos de Vacaciones{% endblock %}
 {% block content %}
-
-<div class="container-fluid py-4">
-
-    {# Encabezado. #}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-
-        <div>
-
-            <h3 class="fw-bold mb-1">
-
-                <i class="bi bi-calendar-check text-primary"></i>
-                Saldos de vacaciones
-
-            </h3>
-
-            <p class="text-muted mb-0">
-
-                Administración de los saldos de vacaciones del personal.
-
-            </p>
-
-        </div>
-
-
-        <a
-            href="{{ url_for('vacaciones_saldo.create') }}"
-            class="btn btn-primary"
-        >
-
-            <i class="bi bi-plus-circle"></i>
-            Nuevo saldo
-
-        </a>
-
+<div class="container mt-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h2>Saldos de Vacaciones</h2>
+        <a href="{{ url_for('vacaciones_saldo.create') }}" class="btn btn-primary">Nuevo saldo</a>
     </div>
 
-
-    {# Tabla de saldos. #}
-    <div class="card shadow-sm border-0">
-
-        <div class="card-header bg-white py-3">
-
-            <h5 class="mb-0 fw-semibold">
-
-                Listado de saldos registrados
-
-            </h5>
-
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Buscar empleado...">
         </div>
-
-
-        <div class="card-body">
-
-            {% if saldos %}
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle">
-
-                        <thead class="table-light">
-
-                            <tr>
-
-                                <th>N.º</th>
-                                <th>Empleado</th>
-                                <th>Gestión</th>
-                                <th>Otorgados</th>
-                                <th>Acumulados</th>
-                                <th>Tomados</th>
-                                <th>Restantes</th>
-                                <th class="text-center">Acciones</th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody>
-
-                            {% for saldo in saldos %}
-
-                                <tr>
-
-                                    {# Identificador. #}
-                                    <td class="fw-semibold">
-
-                                        {{ saldo.vacacion_saldo_id }}
-
-                                    </td>
-
-
-                                    {# Empleado. #}
-                                    <td>
-
-                                        <div class="fw-semibold">
-
-                                            {{ saldo.empleado.nombre_emp }}
-                                            {{ saldo.empleado.apellido_pat }}
-                                            {{ saldo.empleado.apellido_mat }}
-
-                                        </div>
-
-                                    </td>
-
-
-                                    {# Gestión. #}
-                                    <td>
-
-                                        {{ saldo.gestion.year }}
-
-                                    </td>
-
-
-                                    {# Días otorgados. #}
-                                    <td>
-
-                                        {{ saldo.dias_otorgados }}
-
-                                    </td>
-
-
-                                    {# Días acumulados. #}
-                                    <td>
-
-                                        {{ saldo.dias_acumulados }}
-
-                                    </td>
-
-
-                                    {# Días tomados. #}
-                                    <td>
-
-                                        {{ saldo.dias_tomados }}
-
-                                    </td>
-
-
-                                    {# Días restantes. #}
-                                    <td>
-
-                                        <span class="badge bg-success">
-
-                                            {{ saldo.dias_restantes }} días
-
-                                        </span>
-
-                                    </td>
-
-
-                                    {# Acciones. #}
-                                    <td class="text-center">
-
-                                        <div class="btn-group" role="group">
-
-                                            {# Consultar. #}
-                                            <a
-                                                href="{{ url_for('vacaciones_saldo.show', vacacion_saldo_id=saldo.vacacion_saldo_id) }}"
-                                                class="btn btn-sm btn-outline-info"
-                                                title="Ver saldo"
-                                            >
-
-                                                <i class="bi bi-eye"></i>
-
-                                            </a>
-
-
-                                            {# Editar. #}
-                                            <a
-                                                href="{{ url_for('vacaciones_saldo.edit', vacacion_saldo_id=saldo.vacacion_saldo_id) }}"
-                                                class="btn btn-sm btn-outline-primary"
-                                                title="Editar saldo"
-                                            >
-
-                                                <i class="bi bi-pencil-square"></i>
-
-                                            </a>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-
+        <div class="col-auto">
+            <input type="number" name="gestion" value="{{ gestion_anio or '' }}" class="form-control" placeholder="Año (Ej. 2026)">
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Filtrar</button></div>
+    </form>
+
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th><th>Empleado</th><th>Gestión</th>
+                <th>Otorgados</th><th>Acumulados</th><th>Tomados</th><th>Restantes</th><th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in saldos %}
+            <tr>
+                <td>{{ s.vacacion_saldo_id }}</td>
+                <td>{{ s.empleado.apellido_pat }} {{ s.empleado.apellido_mat }}, {{ s.empleado.nombre_emp }}</td>
+                <td>{{ s.gestion.year }}</td>
+                <td>{{ s.dias_otorgados }}</td>
+                <td>{{ s.dias_acumulados }}</td>
+                <td>{{ s.dias_tomados }}</td>
+                <td><span class="badge bg-info text-dark">{{ s.dias_restantes }}</span></td>
+                <td class="text-end">
+                    <a href="{{ url_for('vacaciones_saldo.show', saldo_id=s.vacacion_saldo_id) }}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{{ url_for('vacaciones_saldo.edit', saldo_id=s.vacacion_saldo_id) }}" class="btn btn-sm btn-warning">Editar</a>
+                </td>
+            </tr>
             {% else %}
-
-                {# Cuando no existen saldos. #}
-                <div class="text-center py-5">
-
-                    <i class="bi bi-calendar-x display-3 text-muted"></i>
-
-                    <h5 class="mt-3">
-
-                        No existen saldos registrados
-
-                    </h5>
-
-                    <p class="text-muted">
-
-                        Todavía no se han registrado saldos de vacaciones.
-
-                    </p>
-
-                    <a
-                        href="{{ url_for('vacaciones_saldo.create') }}"
-                        class="btn btn-primary"
-                    >
-
-                        <i class="bi bi-plus-circle"></i>
-                        Registrar primer saldo
-
-                    </a>
-
-                </div>
-
-            {% endif %}
-
-        </div>
-
-    </div>
-
+            <tr><td colspan="8" class="text-center text-muted py-4">No se encontraron saldos.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
-
 {% endblock %}

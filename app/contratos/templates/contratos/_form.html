@@ -1,339 +1,146 @@
-```html
-{# Formulario reutilizable para crear y editar contratos. #}
+{# ============================================================
+   Formulario reutilizable de Contrato
+   Modos:
+     - create:   contrato=None, readonly=False, form_action=<url create>
+     - edit:     contrato=<obj>,  readonly=False, form_action=<url edit>
+     - show:     contrato=<obj>,  readonly=True,  form_action=None
+   ============================================================ #}
 
-<form method="POST"
-      action="{{ form_action if form_action is defined else '' }}">
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
 
-    {# Protección CSRF. #}
-    <input
-        type="hidden"
-        name="csrf_token"
-        value="{{ csrf_token() }}"
-    >
+{% macro err(field) -%}
+    {% if errores and errores[field] %}
+        <div class="invalid-feedback d-block">{{ errores[field] }}</div>
+    {% endif %}
+{%- endmacro %}
 
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
 
-    {# Selección del empleado. #}
-    <div class="mb-3">
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ form_title or "Contrato" }}</h5>
+    </div>
 
-        <label for="empleado_id" class="form-label">
-            Empleado
-        </label>
+    <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
 
-        <select
-            name="empleado_id"
-            id="empleado_id"
-            class="form-select"
-            required
-            {% if readonly %}disabled{% endif %}
-        >
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
 
-            <option value="">Seleccione un empleado</option>
+            {# -------------------- Empleado y Puesto -------------------- #}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Empleado <span class="text-danger">*</span></label>
+                    <select name="empleado_id" class="form-select {{ cls('empleado_id') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for e in empleados %}
+                            <option value="{{ e.empleado_id }}"
+                                {% if contrato and contrato.empleado_id == e.empleado_id %}selected{% endif %}>
+                                {{ e.apellido_pat }} {{ e.apellido_mat }}, {{ e.nombre_emp }}
+                                {% if e.cod_emp %} — {{ e.cod_emp }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {{ err('empleado_id') }}
+                </div>
 
-            {% for empleado in empleados %}
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Puesto <span class="text-danger">*</span></label>
+                    <select name="puesto_id" class="form-select {{ cls('puesto_id') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for p in puestos %}
+                            <option value="{{ p.puesto_id }}"
+                                {% if contrato and contrato.puesto_id == p.puesto_id %}selected{% endif %}>
+                                {{ p.nombre_puesto }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {{ err('puesto_id') }}
+                </div>
+            </div>
 
-                <option
-                    value="{{ empleado.empleado_id }}"
-                    {% if request.form.get('empleado_id', contrato.empleado_id if contrato else '')|string == empleado.empleado_id|string %}
-                        selected
+            {# -------------------- Tipo y Estado -------------------- #}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de contrato <span class="text-danger">*</span></label>
+                    <select name="tipo_contrato" class="form-select {{ cls('tipo_contrato') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for value, label in tipos_contrato %}
+                            <option value="{{ value }}" {% if contrato and contrato.tipo_contrato == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('tipo_contrato') }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Estado</label>
+                    <select name="estado_contrato" class="form-select {{ cls('estado_contrato') }}" {% if readonly %}disabled{% endif %}>
+                        {% for value, label in estados_contrato %}
+                            <option value="{{ value }}" {% if (contrato and contrato.estado_contrato == value) or (not contrato and value == 1) %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('estado_contrato') }}
+                </div>
+            </div>
+
+            {# -------------------- Fechas -------------------- #}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Fecha inicio <span class="text-danger">*</span></label>
+                    <input type="date" name="fecha_inicio_c" class="form-control {{ cls('fecha_inicio_c') }}"
+                           value="{{ contrato.fecha_inicio_c.isoformat() if contrato and contrato.fecha_inicio_c else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('fecha_inicio_c') }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Fecha fin</label>
+                    <input type="date" name="fecha_fin_c" class="form-control {{ cls('fecha_fin_c') }}"
+                           value="{{ contrato.fecha_fin_c.isoformat() if contrato and contrato.fecha_fin_c else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('fecha_fin_c') }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Fecha retiro real</label>
+                    <input type="date" name="fecha_retiro_real" class="form-control {{ cls('fecha_retiro_real') }}"
+                           value="{{ contrato.fecha_retiro_real.isoformat() if contrato and contrato.fecha_retiro_real else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('fecha_retiro_real') }}
+                </div>
+            </div>
+
+            {# -------------------- Sueldo y motivo retiro -------------------- #}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Sueldo acordado <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" min="0" name="sueldo_acordado" class="form-control {{ cls('sueldo_acordado') }}"
+                           value="{{ contrato.sueldo_acordado if contrato else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('sueldo_acordado') }}
+                    {% if contrato %}
+                        <small class="text-muted">Al modificar el sueldo se generará un nuevo registro en el histórico.</small>
                     {% endif %}
-                >
+                </div>
 
-                    {{ empleado.nombre_emp }}
-                    {{ empleado.apellido_pat }}
-                    {{ empleado.apellido_mat or '' }}
-
-                </option>
-
-            {% endfor %}
-
-        </select>
-
-        {% if errores is defined and errores.get('empleado_id') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('empleado_id') }}
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">Motivo de retiro</label>
+                    <input type="text" name="motivo_retiro" maxlength="125" class="form-control {{ cls('motivo_retiro') }}"
+                           value="{{ contrato.motivo_retiro or '' if contrato else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('motivo_retiro') }}
+                </div>
             </div>
-        {% endif %}
 
-    </div>
-
-
-    {# Selección del puesto. #}
-    <div class="mb-3">
-
-        <label for="puesto_id" class="form-label">
-            Puesto
-        </label>
-
-        <select
-            name="puesto_id"
-            id="puesto_id"
-            class="form-select"
-            required
-            {% if readonly %}disabled{% endif %}
-        >
-
-            <option value="">Seleccione un puesto</option>
-
-            {% for puesto in puestos %}
-
-                <option
-                    value="{{ puesto.puesto_id }}"
-                    {% if request.form.get('puesto_id', contrato.puesto_id if contrato else '')|string == puesto.puesto_id|string %}
-                        selected
-                    {% endif %}
-                >
-
-                    {{ puesto.nombre_puesto }}
-
-                </option>
-
-            {% endfor %}
-
-        </select>
-
-        {% if errores is defined and errores.get('puesto_id') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('puesto_id') }}
-            </div>
-        {% endif %}
-
-    </div>
-
-
-    {# Fecha de inicio del contrato. #}
-    <div class="mb-3">
-
-        <label for="fecha_inicio_c" class="form-label">
-            Fecha de inicio
-        </label>
-
-        <input
-            type="date"
-            name="fecha_inicio_c"
-            id="fecha_inicio_c"
-            class="form-control"
-            value="{{ request.form.get('fecha_inicio_c', contrato.fecha_inicio_c.isoformat() if contrato and contrato.fecha_inicio_c else '') }}"
-            required
-            {% if readonly %}readonly{% endif %}
-        >
-
-        {% if errores is defined and errores.get('fecha_inicio_c') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('fecha_inicio_c') }}
-            </div>
-        {% endif %}
-
-    </div>
-
-
-    {# Fecha de finalización. #}
-    <div class="mb-3">
-
-        <label for="fecha_fin_c" class="form-label">
-            Fecha de finalización
-        </label>
-
-        <input
-            type="date"
-            name="fecha_fin_c"
-            id="fecha_fin_c"
-            class="form-control"
-            value="{{ request.form.get('fecha_fin_c', contrato.fecha_fin_c.isoformat() if contrato and contrato.fecha_fin_c else '') }}"
-            {% if readonly %}readonly{% endif %}
-        >
-
-        {% if errores is defined and errores.get('fecha_fin_c') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('fecha_fin_c') }}
-            </div>
-        {% endif %}
-
-    </div>
-
-
-    {# Fecha real de retiro. #}
-    <div class="mb-3">
-
-        <label for="fecha_retiro_real" class="form-label">
-            Fecha real de retiro
-        </label>
-
-        <input
-            type="date"
-            name="fecha_retiro_real"
-            id="fecha_retiro_real"
-            class="form-control"
-            value="{{ request.form.get('fecha_retiro_real', contrato.fecha_retiro_real.isoformat() if contrato and contrato.fecha_retiro_real else '') }}"
-            {% if readonly %}readonly{% endif %}
-        >
-
-    </div>
-
-
-    {# Motivo de retiro. #}
-    <div class="mb-3">
-
-        <label for="motivo_retiro" class="form-label">
-            Motivo de retiro
-        </label>
-
-        <textarea
-            name="motivo_retiro"
-            id="motivo_retiro"
-            class="form-control"
-            maxlength="125"
-            rows="3"
-            {% if readonly %}readonly{% endif %}
-        >{{ request.form.get('motivo_retiro', contrato.motivo_retiro if contrato else '') }}</textarea>
-
-        {% if errores is defined and errores.get('motivo_retiro') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('motivo_retiro') }}
-            </div>
-        {% endif %}
-
-    </div>
-
-
-    {# Sueldo acordado. #}
-    <div class="mb-3">
-
-        <label for="sueldo_acordado" class="form-label">
-            Sueldo acordado (Bs.)
-        </label>
-
-        <input
-            type="number"
-            name="sueldo_acordado"
-            id="sueldo_acordado"
-            class="form-control"
-            step="0.01"
-            min="0.01"
-            value="{{ request.form.get('sueldo_acordado', contrato.sueldo_acordado if contrato else '') }}"
-            required
-            {% if readonly %}readonly{% endif %}
-        >
-
-        {% if errores is defined and errores.get('sueldo_acordado') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('sueldo_acordado') }}
-            </div>
-        {% endif %}
-
-    </div>
-
-
-    {# Tipo de contrato. #}
-    <div class="mb-3">
-
-        <label for="tipo_contrato" class="form-label">
-            Tipo de contrato
-        </label>
-
-        <select
-            name="tipo_contrato"
-            id="tipo_contrato"
-            class="form-select"
-            required
-            {% if readonly %}disabled{% endif %}
-        >
-
-            <option value="">Seleccione un tipo de contrato</option>
-
-            <option value="1"
-                {% if request.form.get('tipo_contrato', contrato.tipo_contrato if contrato else '')|string == '1' %}
-                    selected
+            {# -------------------- Botones -------------------- #}
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('contratos.index') }}" class="btn btn-secondary">
+                    {{ 'Volver' if readonly else 'Cancelar' }}
+                </a>
+                {% if not readonly %}
+                    <button type="submit" class="btn btn-primary">{{ submit_text or 'Guardar' }}</button>
                 {% endif %}
-            >
-                Indefinido
-            </option>
-
-            <option value="2"
-                {% if request.form.get('tipo_contrato', contrato.tipo_contrato if contrato else '')|string == '2' %}
-                    selected
-                {% endif %}
-            >
-                Plazo fijo
-            </option>
-
-        </select>
-
-        {% if errores is defined and errores.get('tipo_contrato') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('tipo_contrato') }}
             </div>
-        {% endif %}
 
+        </form>
     </div>
-
-
-    {# Estado del contrato. #}
-    <div class="mb-3">
-
-        <label for="estado_contrato" class="form-label">
-            Estado
-        </label>
-
-        <select
-            name="estado_contrato"
-            id="estado_contrato"
-            class="form-select"
-            required
-            {% if readonly %}disabled{% endif %}
-        >
-
-            <option value="1"
-                {% if request.form.get('estado_contrato', contrato.estado_contrato if contrato else 1)|string == '1' %}
-                    selected
-                {% endif %}
-            >
-                Activo
-            </option>
-
-            <option value="0"
-                {% if request.form.get('estado_contrato', contrato.estado_contrato if contrato else 1)|string == '0' %}
-                    selected
-                {% endif %}
-            >
-                Inactivo
-            </option>
-
-        </select>
-
-        {% if errores is defined and errores.get('estado_contrato') %}
-            <div class="text-danger small mt-1">
-                {{ errores.get('estado_contrato') }}
-            </div>
-        {% endif %}
-
-    </div>
-
-
-    {# Botones del formulario. #}
-    <div class="d-flex gap-2">
-
-        {% if not readonly %}
-
-            <button type="submit" class="btn btn-primary">
-
-                <i class="bi bi-save"></i>
-                {{ submit_text }}
-
-            </button>
-
-        {% endif %}
-
-        <a
-            href="{{ url_for('contratos.index') }}"
-            class="btn btn-secondary"
-        >
-
-            <i class="bi bi-arrow-left"></i>
-            Cancelar
-
-        </a>
-
-    </div>
-
-</form>
-```
+</div>

@@ -1,663 +1,340 @@
-
-# Importamos las herramientas necesarias de Flask.
-from flask import (
-    render_template,
-    request,
-    redirect,
-    url_for,
-    flash
-)
-
-# Importamos las herramientas para trabajar con fechas.
 from datetime import date
+from flask import (
+    Blueprint, render_template, request, redirect,
+    url_for, flash, abort,
+)
+from sqlalchemy.exc import SQLAlchemyError
 
-# Importamos Decimal para manejar los días solicitados.
-from decimal import Decimal, InvalidOperation
-
-# Importamos el objeto db.
 from app.extensions import db
-
-# Importamos los modelos.
 from app.models.vacacion import Vacacion
+from app.models.vacacion_saldo import VacacionSaldo
 from app.models.empleado import Empleado
 
-# Importamos el Blueprint.
-from app.vacaciones import vacaciones_bp
+vacaciones_bp = Blueprint("vacaciones", __name__, url_prefix="/vacaciones")
 
 
-# ============================================================
-# CONSTANTES DE ESTADOS DE VACACIONES
-# ============================================================
-
-class EstadoVacacion:
-
-    PENDIENTE = 1
-    APROBADA = 2
-    RECHAZADA = 3
-    CANCELADA = 4
-
-
-# Diccionario para mostrar los nombres de los estados.
-ESTADOS_VACACION = {
-    EstadoVacacion.PENDIENTE: "Pendiente",
-    EstadoVacacion.APROBADA: "Aprobada",
-    EstadoVacacion.RECHAZADA: "Rechazada",
-    EstadoVacacion.CANCELADA: "Cancelada"
-}
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+def _cargar_catalogos():
+    """Catálogo de empleados y estados para el <select>."""
+    return {
+        "empleados": Empleado.query.order_by(
+            Empleado.apellido_pat, Empleado.apellido_mat, Empleado.nombre_emp
+        ).all(),
+        "estados_vacacion": [
+            (1, "Pendiente"),
+            (2, "Aprobada"),
+            (3, "Rechazada"),
+            (0, "Cancelada"),
+        ],
+    }
 
 
-# ============================================================
-# FUNCIONES AUXILIARES
-# ============================================================
-
-# Consultamos los empleados disponibles.
-def obtener_empleados(vacacion=None):
-
-    consulta = Empleado.query.filter_by(
-        estado_empleado=1
-    )
-
-    # Si estamos editando, también permitimos mostrar
-    # al empleado actual aunque esté inactivo.
-    if vacacion:
-
-        consulta = consulta.filter(
-            db.or_(
-                Empleado.estado_empleado == 1,
-                Empleado.empleado_id == vacacion.empleado_id
-            )
-        )
-
-    return consulta.order_by(
-        Empleado.nombre_emp.asc()
-    ).all()
-
-
-# Convertimos una fecha recibida del formulario.
-def convertir_fecha(valor):
-
+def _parse_date(valor):
+    if not valor:
+        return None
     try:
         return date.fromisoformat(valor)
-
-    except (ValueError, TypeError):
+    except ValueError:
         return None
 
 
-# Validamos los días solicitados.
-def convertir_dias(valor):
+def _validar_vacacion(form, vacacion_id=None):
+    """Valida el formulario y devuelve (errores, datos_limpios)."""
+    errores = {}
+    datos = {}
 
+    # Empleado
+    empleado_id = form.get("empleado_id", type=int)
+    if not empleado_id:
+        errores["empleado_id"] = "Debes seleccionar un empleado."
+    else:
+        datos["empleado_id"] = empleado_id
+
+    # Días solicitados
     try:
+        dias = float(form.get("dias_solicitado") or 0)
+        if dias <= 0:
+            raise ValueError
+        datos["dias_solicitado"] = dias
+    except (TypeError, ValueError):
+        errores["dias_solicitado"] = "Los días solicitados deben ser un número mayor a 0."
 
-        dias = Decimal(valor)
+    # Fechas
+    f_inicio = _parse_date(form.get("fecha_inicio_v"))
+    f_fin = _parse_date(form.get("fecha_fin_v"))
+    f_solicitud = _parse_date(form.get("fecha_solicitud_v")) or date.today()
+    f_respuesta = _parse_date(form.get("fecha_respuesta_v"))
 
-        if not dias.is_finite():
-            raise InvalidOperation
+    if not f_inicio:
+        errores["fecha_inicio_v"] = "La fecha de inicio es obligatoria."
+    if not f_fin:
+        errores["fecha_fin_v"] = "La fecha fin es obligatoria."
+    if f_inicio and f_fin and f_fin < f_inicio:
+        errores["fecha_fin_v"] = "La fecha fin no puede ser anterior a la fecha de inicio."
 
-        if dias <= 0 or dias > Decimal("9999.9"):
-            raise InvalidOperation
+    datos["fecha_inicio_v"] = f_inicio
+    datos["fecha_fin_v"] = f_fin
+    datos["fecha_solicitud_v"] = f_solicitud
+    datos["fecha_respuesta_v"] = f_respuesta
 
-        # El modelo permite un decimal.
-        if dias != dias.quantize(Decimal("0.1")):
-            raise InvalidOperation
+    # Estado
+    estado = form.get("estado_vacacion", type=int)
+    datos["estado_vacacion"] = estado if estado in (0, 1, 2, 3) else 1
 
-        return dias
-
-    except (InvalidOperation, ValueError, TypeError):
-
-        return None
-
-
-# Comprobamos que las fechas no se superpongan
-# con otras vacaciones aprobadas del empleado.
-def existe_superposicion(
-    empleado_id,
-    fecha_inicio,
-    fecha_fin,
-    vacacion_id=None
-):
-
-    consulta = Vacacion.query.filter(
-        Vacacion.empleado_id == empleado_id,
-        Vacacion.estado_vacacion == EstadoVacacion.APROBADA,
-        Vacacion.fecha_inicio_v <= fecha_fin,
-        Vacacion.fecha_fin_v >= fecha_inicio
-    )
-
-    # Excluimos el registro actual cuando estamos editando.
-    if vacacion_id is not None:
-
-        consulta = consulta.filter(
-            Vacacion.vacacion_id != vacacion_id
+    # Regla de negocio: no solapar vacaciones activas (pendientes o aprobadas)
+    if datos.get("empleado_id") and f_inicio and f_fin and datos["estado_vacacion"] in (1, 2):
+        q = Vacacion.query.filter(
+            Vacacion.empleado_id == datos["empleado_id"],
+            Vacacion.estado_vacacion.in_([1, 2]),
+            Vacacion.fecha_inicio_v <= f_fin,
+            Vacacion.fecha_fin_v >= f_inicio,
         )
+        if vacacion_id:
+            q = q.filter(Vacacion.vacacion_id != vacacion_id)
+        if q.first():
+            errores["fecha_inicio_v"] = (
+                "El empleado ya tiene vacaciones pendientes o aprobadas en ese rango de fechas."
+            )
 
-    return consulta.first() is not None
+    return errores, datos
 
 
-# ============================================================
-# LISTAR VACACIONES
-# ============================================================
-
-@vacaciones_bp.route("/")
+# ---------------------------------------------------------------------------
+# INDEX
+# ---------------------------------------------------------------------------
+@vacaciones_bp.route("/", methods=["GET"])
 def index():
+    q = (request.args.get("q") or "").strip()
+    estado = request.args.get("estado", type=int)
 
-    # Consultamos todas las solicitudes.
-    vacaciones = Vacacion.query.order_by(
-        Vacacion.fecha_solicitud_v.desc(),
-        Vacacion.vacacion_id.desc()
-    ).all()
+    query = Vacacion.query.join(Empleado)
+
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            db.or_(
+                Empleado.nombre_emp.ilike(like),
+                Empleado.apellido_pat.ilike(like),
+                Empleado.apellido_mat.ilike(like),
+                Empleado.cod_emp.ilike(like),
+            )
+        )
+    if estado in (0, 1, 2, 3):
+        query = query.filter(Vacacion.estado_vacacion == estado)
+
+    vacaciones = query.order_by(Vacacion.fecha_inicio_v.desc()).all()
 
     return render_template(
         "vacaciones/index.html",
         vacaciones=vacaciones,
-        estados=ESTADOS_VACACION
+        q=q,
+        estado=estado,
+        estados_vacacion=_cargar_catalogos()["estados_vacacion"],
     )
 
 
-# ============================================================
-# REGISTRAR SOLICITUD DE VACACIONES
-# ============================================================
-
+# ---------------------------------------------------------------------------
+# CREATE
+# ---------------------------------------------------------------------------
 @vacaciones_bp.route("/create", methods=["GET", "POST"])
 def create():
-
-    empleados = obtener_empleados()
     errores = {}
 
     if request.method == "POST":
+        errores, datos = _validar_vacacion(request.form)
 
-        # Obtenemos el empleado seleccionado.
-        try:
-
-            empleado_id = int(
-                request.form.get("empleado_id", "")
-            )
-
-        except (ValueError, TypeError):
-
-            empleado_id = None
-
-        # Obtenemos las fechas.
-        fecha_inicio = convertir_fecha(
-            request.form.get("fecha_inicio_v", "")
-        )
-
-        fecha_fin = convertir_fecha(
-            request.form.get("fecha_fin_v", "")
-        )
-
-        # Obtenemos los días solicitados.
-        dias_solicitado = convertir_dias(
-            request.form.get("dias_solicitado", "")
-        )
-
-        # Validamos el empleado.
-        empleado = (
-            db.session.get(Empleado, empleado_id)
-            if empleado_id else None
-        )
-
-        if empleado is None:
-
-            errores["empleado_id"] = (
-                "Seleccione un empleado válido."
-            )
-
-        elif empleado.estado_empleado != 1:
-
-            errores["empleado_id"] = (
-                "El empleado seleccionado está inactivo."
-            )
-
-        # Validamos las fechas.
-        if fecha_inicio is None:
-
-            errores["fecha_inicio_v"] = (
-                "Ingrese una fecha de inicio válida."
-            )
-
-        if fecha_fin is None:
-
-            errores["fecha_fin_v"] = (
-                "Ingrese una fecha de finalización válida."
-            )
-
-        if fecha_inicio and fecha_fin:
-
-            if fecha_fin < fecha_inicio:
-
-                errores["fecha_fin_v"] = (
-                    "La fecha de finalización no puede ser anterior al inicio."
-                )
-
-            if fecha_inicio < date.today():
-
-                errores["fecha_inicio_v"] = (
-                    "La fecha de inicio no puede ser anterior a la fecha actual."
-                )
-
-        # Validamos los días solicitados.
-        if dias_solicitado is None:
-
-            errores["dias_solicitado"] = (
-                "Ingrese una cantidad válida de días. "
-                "Se permite un decimal."
-            )
-
-        # Si todo es correcto, registramos la solicitud.
         if not errores:
-
-            nuevo_vacacion = Vacacion(
-                empleado_id=empleado_id,
-                dias_solicitado=dias_solicitado,
-                estado_vacacion=EstadoVacacion.PENDIENTE,
-                fecha_solicitud_v=date.today(),
-                fecha_respuesta_v=None,
-                fecha_inicio_v=fecha_inicio,
-                fecha_fin_v=fecha_fin
-            )
-
             try:
+                vacacion = Vacacion(
+                    empleado_id=datos["empleado_id"],
+                    dias_solicitado=datos["dias_solicitado"],
+                    estado_vacacion=datos["estado_vacacion"],
+                    fecha_solicitud_v=datos["fecha_solicitud_v"],
+                    fecha_respuesta_v=datos["fecha_respuesta_v"],
+                    fecha_inicio_v=datos["fecha_inicio_v"],
+                    fecha_fin_v=datos["fecha_fin_v"],
+                )
+                db.session.add(vacacion)
+                db.session.flush() # Obtenemos el ID de la vacación
 
-                db.session.add(nuevo_vacacion)
+                # ---- LÓGICA DE INTEGRACIÓN CON SALDOS ----
+                # Si se crea directamente como Aprobada (estado 2), descontamos
+                if vacacion.estado_vacacion == 2:
+                    gestion_vacacion = date(vacacion.fecha_inicio_v.year, 1, 1)
+                    saldo = VacacionSaldo.query.filter_by(
+                        empleado_id=vacacion.empleado_id, 
+                        gestion=gestion_vacacion
+                    ).first()
+                    
+                    if not saldo:
+                        db.session.rollback()
+                        errores["_general"] = f"El empleado no tiene saldo registrado para el año {vacacion.fecha_inicio_v.year}. Regístralo primero en Saldos de Vacaciones."
+                        return render_template("vacaciones/create.html", errores=errores, **_cargar_catalogos())
+                        
+                    if float(saldo.dias_restantes) < float(vacacion.dias_solicitado):
+                        db.session.rollback()
+                        errores["_general"] = f"Saldo insuficiente. El empleado solo tiene {saldo.dias_restantes} días disponibles."
+                        return render_template("vacaciones/create.html", errores=errores, **_cargar_catalogos())
+                        
+                    saldo.dias_tomados = float(saldo.dias_tomados) + float(vacacion.dias_solicitado)
+                    saldo.dias_restantes = float(saldo.dias_restantes) - float(vacacion.dias_solicitado)
+                # ------------------------------------------
+
                 db.session.commit()
+                flash("Solicitud de vacaciones registrada correctamente.", "success")
+                return redirect(url_for("vacaciones.show", vacacion_id=vacacion.vacacion_id))
 
-                flash(
-                    "La solicitud de vacaciones se registró correctamente.",
-                    "success"
-                )
-
-                return redirect(
-                    url_for("vacaciones.index")
-                )
-
-            except Exception:
-
+            except SQLAlchemyError as e:
                 db.session.rollback()
-
-                flash(
-                    "Ocurrió un error al registrar la solicitud.",
-                    "danger"
-                )
+                flash(f"Error al guardar la vacación: {e}", "danger")
+                errores["_general"] = "No se pudo guardar la solicitud."
 
     return render_template(
         "vacaciones/create.html",
-        empleados=empleados,
-        errores=errores
+        errores=errores,
+        **_cargar_catalogos(),
     )
 
 
-# ============================================================
-# CONSULTAR UNA SOLICITUD
-# ============================================================
-
-@vacaciones_bp.route("/<int:vacacion_id>")
-def show(vacacion_id):
-
-    vacacion = db.get_or_404(
-        Vacacion,
-        vacacion_id
-    )
-
-    return render_template(
-        "vacaciones/show.html",
-        vacacion=vacacion,
-        estados=ESTADOS_VACACION
-    )
-
-
-# ============================================================
-# EDITAR UNA SOLICITUD PENDIENTE
-# ============================================================
-
-@vacaciones_bp.route(
-    "/<int:vacacion_id>/edit",
-    methods=["GET", "POST"]
-)
+# ---------------------------------------------------------------------------
+# EDIT
+# ---------------------------------------------------------------------------
+@vacaciones_bp.route("/<int:vacacion_id>/edit", methods=["GET", "POST"])
 def edit(vacacion_id):
-
-    vacacion = db.get_or_404(
-        Vacacion,
-        vacacion_id
-    )
-
-    # Solo permitimos editar solicitudes pendientes.
-    if vacacion.estado_vacacion != EstadoVacacion.PENDIENTE:
-
-        flash(
-            "Solamente se pueden editar solicitudes pendientes.",
-            "warning"
-        )
-
-        return redirect(
-            url_for(
-                "vacaciones.show",
-                vacacion_id=vacacion_id
-            )
-        )
-
-    empleados = obtener_empleados(vacacion)
+    vacacion = db.session.get(Vacacion, vacacion_id) or abort(404)
     errores = {}
 
     if request.method == "POST":
+        errores, datos = _validar_vacacion(request.form, vacacion_id=vacacion_id)
 
-        # Obtenemos el empleado.
-        try:
-
-            empleado_id = int(
-                request.form.get("empleado_id", "")
-            )
-
-        except (ValueError, TypeError):
-
-            empleado_id = None
-
-        # Obtenemos las fechas.
-        fecha_inicio = convertir_fecha(
-            request.form.get("fecha_inicio_v", "")
-        )
-
-        fecha_fin = convertir_fecha(
-            request.form.get("fecha_fin_v", "")
-        )
-
-        # Obtenemos los días solicitados.
-        dias_solicitado = convertir_dias(
-            request.form.get("dias_solicitado", "")
-        )
-
-        # Validamos el empleado.
-        empleado = (
-            db.session.get(Empleado, empleado_id)
-            if empleado_id else None
-        )
-
-        if empleado is None:
-
-            errores["empleado_id"] = (
-                "Seleccione un empleado válido."
-            )
-
-        elif (
-            empleado.estado_empleado != 1
-            and empleado_id != vacacion.empleado_id
-        ):
-
-            errores["empleado_id"] = (
-                "El empleado seleccionado está inactivo."
-            )
-
-        # Validamos las fechas.
-        if fecha_inicio is None:
-
-            errores["fecha_inicio_v"] = (
-                "Ingrese una fecha de inicio válida."
-            )
-
-        if fecha_fin is None:
-
-            errores["fecha_fin_v"] = (
-                "Ingrese una fecha de finalización válida."
-            )
-
-        if fecha_inicio and fecha_fin:
-
-            if fecha_fin < fecha_inicio:
-
-                errores["fecha_fin_v"] = (
-                    "La fecha de finalización no puede ser anterior al inicio."
-                )
-
-            if fecha_inicio < date.today():
-
-                errores["fecha_inicio_v"] = (
-                    "La fecha de inicio no puede ser anterior a la fecha actual."
-                )
-
-        if dias_solicitado is None:
-
-            errores["dias_solicitado"] = (
-                "Ingrese una cantidad válida de días."
-            )
-
-        # Si no hay errores, actualizamos la solicitud.
         if not errores:
-
             try:
+                # Guardamos el estado y días anteriores antes de modificar
+                estado_anterior = vacacion.estado_vacacion
+                dias_anteriores = float(vacacion.dias_solicitado)
+                fecha_inicio_anterior = vacacion.fecha_inicio_v
 
-                vacacion.empleado_id = empleado_id
-                vacacion.dias_solicitado = dias_solicitado
-                vacacion.fecha_inicio_v = fecha_inicio
-                vacacion.fecha_fin_v = fecha_fin
+                # Actualizamos los campos
+                vacacion.empleado_id = datos["empleado_id"]
+                vacacion.dias_solicitado = datos["dias_solicitado"]
+                vacacion.estado_vacacion = datos["estado_vacacion"]
+                vacacion.fecha_solicitud_v = datos["fecha_solicitud_v"]
+                vacacion.fecha_respuesta_v = datos["fecha_respuesta_v"]
+                vacacion.fecha_inicio_v = datos["fecha_inicio_v"]
+                vacacion.fecha_fin_v = datos["fecha_fin_v"]
+
+                # ---- LÓGICA DE INTEGRACIÓN CON SALDOS ----
+                # 1. Buscamos el saldo del año actual de la vacación
+                gestion_vacacion = date(vacacion.fecha_inicio_v.year, 1, 1)
+                saldo = VacacionSaldo.query.filter_by(
+                    empleado_id=vacacion.empleado_id, 
+                    gestion=gestion_vacacion
+                ).first()
+
+                # Caso A: Si antes NO estaba aprobada y ahora SÍ -> Descontamos
+                if estado_anterior != 2 and vacacion.estado_vacacion == 2:
+                    if not saldo:
+                        db.session.rollback()
+                        errores["_general"] = f"El empleado no tiene saldo registrado para el año {vacacion.fecha_inicio_v.year}."
+                        return render_template("vacaciones/edit.html", vacacion=vacacion, errores=errores, **_cargar_catalogos())
+                        
+                    if float(saldo.dias_restantes) < float(vacacion.dias_solicitado):
+                        db.session.rollback()
+                        errores["_general"] = f"Saldo insuficiente. Solo tiene {saldo.dias_restantes} días disponibles."
+                        return render_template("vacaciones/edit.html", vacacion=vacacion, errores=errores, **_cargar_catalogos())
+                        
+                    saldo.dias_tomados = float(saldo.dias_tomados) + float(vacacion.dias_solicitado)
+                    saldo.dias_restantes = float(saldo.dias_restantes) - float(vacacion.dias_solicitado)
+
+                # Caso B: Si antes SÍ estaba aprobada y ahora NO -> Devolvemos
+                elif estado_anterior == 2 and vacacion.estado_vacacion != 2:
+                    # Usamos la fecha de inicio anterior por si se cambió el año
+                    gestion_anterior = date(fecha_inicio_anterior.year, 1, 1)
+                    saldo_anterior = VacacionSaldo.query.filter_by(
+                        empleado_id=vacacion.empleado_id, 
+                        gestion=gestion_anterior
+                    ).first()
+                    
+                    if saldo_anterior:
+                        saldo_anterior.dias_tomados = float(saldo_anterior.dias_tomados) - dias_anteriores
+                        saldo_anterior.dias_restantes = float(saldo_anterior.dias_restantes) + dias_anteriores
+
+                # Caso C: Sigue aprobada, pero cambiaron los días o el año
+                elif estado_anterior == 2 and vacacion.estado_vacacion == 2:
+                    if fecha_inicio_anterior.year != vacacion.fecha_inicio_v.year:
+                        # Se cambió de año, devolvemos al saldo viejo y descontamos del nuevo
+                        gestion_anterior = date(fecha_inicio_anterior.year, 1, 1)
+                        saldo_anterior = VacacionSaldo.query.filter_by(empleado_id=vacacion.empleado_id, gestion=gestion_anterior).first()
+                        if saldo_anterior:
+                            saldo_anterior.dias_tomados = float(saldo_anterior.dias_tomados) - dias_anteriores
+                            saldo_anterior.dias_restantes = float(saldo_anterior.dias_restantes) + dias_anteriores
+                        
+                        if saldo:
+                            saldo.dias_tomados = float(saldo.dias_tomados) + float(vacacion.dias_solicitado)
+                            saldo.dias_restantes = float(saldo.dias_restantes) - float(vacacion.dias_solicitado)
+                    else:
+                        # Mismo año, solo ajustamos la diferencia de días
+                        diferencia = float(vacacion.dias_solicitado) - dias_anteriores
+                        if saldo:
+                            saldo.dias_tomados = float(saldo.dias_tomados) + diferencia
+                            saldo.dias_restantes = float(saldo.dias_restantes) - diferencia
+                # ------------------------------------------
 
                 db.session.commit()
+                flash("Solicitud actualizada correctamente.", "success")
+                return redirect(url_for("vacaciones.show", vacacion_id=vacacion.vacacion_id))
 
-                flash(
-                    "La solicitud de vacaciones se actualizó correctamente.",
-                    "success"
-                )
-
-                return redirect(
-                    url_for(
-                        "vacaciones.show",
-                        vacacion_id=vacacion.vacacion_id
-                    )
-                )
-
-            except Exception:
-
+            except SQLAlchemyError as e:
                 db.session.rollback()
-
-                flash(
-                    "Ocurrió un error al actualizar la solicitud.",
-                    "danger"
-                )
+                flash(f"Error al actualizar: {e}", "danger")
+                errores["_general"] = "No se pudo actualizar la solicitud."
 
     return render_template(
         "vacaciones/edit.html",
         vacacion=vacacion,
-        empleados=empleados,
-        errores=errores
+        errores=errores,
+        **_cargar_catalogos(),
     )
 
 
-# ============================================================
-# APROBAR SOLICITUD DE VACACIONES
-# ============================================================
+# ---------------------------------------------------------------------------
+# SHOW
+# ---------------------------------------------------------------------------
+@vacaciones_bp.route("/<int:vacacion_id>", methods=["GET"])
+def show(vacacion_id):
+    vacacion = db.session.get(Vacacion, vacacion_id) or abort(404)
 
-@vacaciones_bp.route(
-    "/<int:vacacion_id>/aprobar",
-    methods=["POST"]
-)
-def aprobar(vacacion_id):
-
-    vacacion = db.get_or_404(
-        Vacacion,
-        vacacion_id
+    return render_template(
+        "vacaciones/show.html",
+        vacacion=vacacion,
+        **_cargar_catalogos(),
     )
 
-    # Solamente se pueden aprobar solicitudes pendientes.
-    if vacacion.estado_vacacion != EstadoVacacion.PENDIENTE:
 
-        flash(
-            "Esta solicitud ya fue procesada.",
-            "warning"
-        )
-
-        return redirect(
-            url_for(
-                "vacaciones.show",
-                vacacion_id=vacacion_id
-            )
-        )
-
-    # Verificamos que no existan vacaciones aprobadas
-    # que coincidan con el período solicitado.
-    if existe_superposicion(
-        vacacion.empleado_id,
-        vacacion.fecha_inicio_v,
-        vacacion.fecha_fin_v,
-        vacacion.vacacion_id
-    ):
-
-        flash(
-            "No se puede aprobar: el empleado tiene otra vacación aprobada en ese período.",
-            "danger"
-        )
-
-        return redirect(
-            url_for(
-                "vacaciones.show",
-                vacacion_id=vacacion_id
-            )
-        )
-
+# ---------------------------------------------------------------------------
+# DELETE
+# ---------------------------------------------------------------------------
+@vacaciones_bp.route("/<int:vacacion_id>/delete", methods=["POST"])
+def delete(vacacion_id):
+    vacacion = db.session.get(Vacacion, vacacion_id) or abort(404)
     try:
+        # Si se va a eliminar una vacación que estaba aprobada, devolvemos los días
+        if vacacion.estado_vacacion == 2:
+            gestion_vacacion = date(vacacion.fecha_inicio_v.year, 1, 1)
+            saldo = VacacionSaldo.query.filter_by(
+                empleado_id=vacacion.empleado_id, 
+                gestion=gestion_vacacion
+            ).first()
+            if saldo:
+                saldo.dias_tomados = float(saldo.dias_tomados) - float(vacacion.dias_solicitado)
+                saldo.dias_restantes = float(saldo.dias_restantes) + float(vacacion.dias_solicitado)
 
-        # Cambiamos el estado a aprobada.
-        vacacion.estado_vacacion = EstadoVacacion.APROBADA
-
-        # Registramos la fecha de respuesta.
-        vacacion.fecha_respuesta_v = date.today()
-
+        db.session.delete(vacacion)
         db.session.commit()
-
-        flash(
-            "La solicitud de vacaciones fue aprobada.",
-            "success"
-        )
-
-    except Exception:
-
+        flash("Solicitud eliminada.", "success")
+    except SQLAlchemyError as e:
         db.session.rollback()
-
-        flash(
-            "Ocurrió un error al aprobar la solicitud.",
-            "danger"
-        )
-
-    return redirect(
-        url_for(
-            "vacaciones.show",
-            vacacion_id=vacacion_id
-        )
-    )
-
-
-# ============================================================
-# RECHAZAR SOLICITUD DE VACACIONES
-# ============================================================
-
-@vacaciones_bp.route(
-    "/<int:vacacion_id>/rechazar",
-    methods=["POST"]
-)
-def rechazar(vacacion_id):
-
-    vacacion = db.get_or_404(
-        Vacacion,
-        vacacion_id
-    )
-
-    if vacacion.estado_vacacion != EstadoVacacion.PENDIENTE:
-
-        flash(
-            "Esta solicitud ya fue procesada.",
-            "warning"
-        )
-
-        return redirect(
-            url_for(
-                "vacaciones.show",
-                vacacion_id=vacacion_id
-            )
-        )
-
-    try:
-
-        vacacion.estado_vacacion = EstadoVacacion.RECHAZADA
-        vacacion.fecha_respuesta_v = date.today()
-
-        db.session.commit()
-
-        flash(
-            "La solicitud de vacaciones fue rechazada.",
-            "success"
-        )
-
-    except Exception:
-
-        db.session.rollback()
-
-        flash(
-            "Ocurrió un error al rechazar la solicitud.",
-            "danger"
-        )
-
-    return redirect(
-        url_for(
-            "vacaciones.show",
-            vacacion_id=vacacion_id
-        )
-    )
-
-
-# ============================================================
-# CANCELAR SOLICITUD DE VACACIONES
-# ============================================================
-
-@vacaciones_bp.route(
-    "/<int:vacacion_id>/cancelar",
-    methods=["POST"]
-)
-def cancelar(vacacion_id):
-
-    vacacion = db.get_or_404(
-        Vacacion,
-        vacacion_id
-    )
-
-    # No permitimos cancelar solicitudes ya canceladas o rechazadas.
-    if vacacion.estado_vacacion not in (
-        EstadoVacacion.PENDIENTE,
-        EstadoVacacion.APROBADA
-    ):
-
-        flash(
-            "Esta solicitud no se puede cancelar.",
-            "warning"
-        )
-
-        return redirect(
-            url_for(
-                "vacaciones.show",
-                vacacion_id=vacacion_id
-            )
-        )
-
-    try:
-
-        vacacion.estado_vacacion = EstadoVacacion.CANCELADA
-        vacacion.fecha_respuesta_v = date.today()
-
-        db.session.commit()
-
-        flash(
-            "La solicitud de vacaciones fue cancelada.",
-            "success"
-        )
-
-    except Exception:
-
-        db.session.rollback()
-
-        flash(
-            "Ocurrió un error al cancelar la solicitud.",
-            "danger"
-        )
-
-    return redirect(
-        url_for(
-            "vacaciones.show",
-            vacacion_id=vacacion_id
-        )
-    )
+        flash(f"No se pudo eliminar: {e}", "danger")
+    return redirect(url_for("vacaciones.index"))

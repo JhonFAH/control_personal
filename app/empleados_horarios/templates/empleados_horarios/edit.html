@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Editar Asignación{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with readonly=False, form_title="Editar Asignación #" ~ asignacion.empleado_horario_id, submit_text="Guardar cambios",
+            form_action=url_for('empleados_horarios.edit', asignacion_id=asignacion.empleado_horario_id), errores=errores, empleados=empleados, horarios=horarios, estados=estados %}
+        {% include "empleados_horarios/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

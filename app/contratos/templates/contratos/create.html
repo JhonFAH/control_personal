@@ -1,28 +1,22 @@
-```html
-{% extends "base.html" %} {# Heredamos de la plantilla base. #}
+{% extends "base.html" %}
 
 {% block title %}Registrar contrato{% endblock %}
 
 {% block content %}
-
-    <div class="container mt-4">
-
-        {# Definimos las variables que recibirá el formulario reutilizable. #}
-        {% with
-            contrato=None,
-            readonly=False,
-            form_title="Registrar nuevo contrato",
-            submit_text="Guardar contrato",
-            form_action=url_for('contratos.create'),
-            errores=errores
-        %}
-
-            {# Incluimos el formulario reutilizable. #}
-            {% include "contratos/_form.html" %}
-
-        {% endwith %}
-
-    </div>
-
+<div class="container mt-4">
+    {% with
+        contrato=None,
+        readonly=False,
+        form_title="Registrar nuevo contrato",
+        submit_text="Guardar contrato",
+        form_action=url_for('contratos.create'),
+        errores=errores,
+        empleados=empleados,
+        puestos=puestos,
+        tipos_contrato=tipos_contrato,
+        estados_contrato=estados_contrato
+    %}
+        {% include "contratos/_form.html" %}
+    {% endwith %}
+</div>
 {% endblock %}
-```

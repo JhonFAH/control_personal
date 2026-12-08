@@ -56,12 +56,22 @@ def create_app():
     from app.auth import auth_bp
     from app.puestos import puestos_bp
     from app.empleados import empleados_bp
+    from app.contratos import contratos_bp
+    from app.vacaciones import vacaciones_bp
+    from app.vacaciones_saldo import vacaciones_saldo_bp
+    from app.horarios_trabajo import horarios_trabajo_bp
+    from app.empleados_horarios import empleados_horarios_bp
     
     # Registro de Blueprint.
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(puestos_bp)
     app.register_blueprint(empleados_bp)
+    app.register_blueprint(contratos_bp)
+    app.register_blueprint(vacaciones_bp)
+    app.register_blueprint(vacaciones_saldo_bp)
+    app.register_blueprint(horarios_trabajo_bp)
+    app.register_blueprint(empleados_horarios_bp)
     
     # with app.app_context(): # Activar el contexto de la aplicación Flas, kpermite a Flask conocer cuál es la aplicación que se está ejecutando y acceder a sus configuraciones y extensiones.
     #     db.create_all()# Indicamos a sqlalchemy que cree las tablas correspondientes a los modelos registrados.

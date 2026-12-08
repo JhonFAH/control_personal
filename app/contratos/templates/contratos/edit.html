@@ -1,30 +1,21 @@
-
 {% extends "base.html" %}
 
-{% block title %}
-    Editar contrato
-{% endblock %}
+{% block title %}Editar contrato #{{ contrato.contrato_id }}{% endblock %}
 
 {% block content %}
-
 <div class="container mt-4">
-
-    <div class="card shadow-sm">
-
-        <div class="card-header bg-warning">
-            <h4 class="mb-0">
-                Editar contrato #{{ contrato.contrato_id }}
-            </h4>
-        </div>
-
-        <div class="card-body">
-
-            {% include "contratos/_form.html" %}
-
-        </div>
-
-    </div>
-
+    {% with
+        readonly=False,
+        form_title="Editar contrato #" ~ contrato.contrato_id,
+        submit_text="Guardar cambios",
+        form_action=url_for('contratos.edit', contrato_id=contrato.contrato_id),
+        errores=errores,
+        empleados=empleados,
+        puestos=puestos,
+        tipos_contrato=tipos_contrato,
+        estados_contrato=estados_contrato
+    %}
+        {% include "contratos/_form.html" %}
+    {% endwith %}
 </div>
-
 {% endblock %}
