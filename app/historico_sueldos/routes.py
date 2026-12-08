@@ -7,6 +7,7 @@ from flask import (
     url_for,
     flash
 )
+from flask_login import login_required
 
 # Importamos las herramientas para trabajar con fechas.
 from datetime import date, timedelta
@@ -23,7 +24,7 @@ from app.models.empleado import Empleado
 from app.models.contrato import Contrato
 
 # Importamos el Blueprint.
-from app.historicos_sueldos import historicos_sueldos_bp
+from app.historico_sueldos import historico_sueldos_bp
 
 
 # ============================================================
@@ -157,7 +158,7 @@ def validar_contrato_empleado(empleado_id, contrato_id):
 # LISTAR HISTÓRICOS DE SUELDOS
 # ============================================================
 
-@historicos_sueldos_bp.route("/")
+@historico_sueldos_bp.route("/")
 def index():
 
     # Consultamos todos los históricos de sueldos.
@@ -176,7 +177,7 @@ def index():
 # REGISTRAR UN NUEVO HISTÓRICO DE SUELDO
 # ============================================================
 
-@historicos_sueldos_bp.route("/create", methods=["GET", "POST"])
+@historico_sueldos_bp.route("/create", methods=["GET", "POST"])
 def create():
 
     empleados, contratos = obtener_listas()
@@ -361,7 +362,7 @@ def create():
 # CONSULTAR UN HISTÓRICO DE SUELDO
 # ============================================================
 
-@historicos_sueldos_bp.route("/<int:historico_id>")
+@historico_sueldos_bp.route("/<int:historico_id>")
 def show(historico_id):
 
     historico = db.get_or_404(
@@ -379,7 +380,7 @@ def show(historico_id):
 # EDITAR UN HISTÓRICO DE SUELDO
 # ============================================================
 
-@historicos_sueldos_bp.route(
+@historico_sueldos_bp.route(
     "/<int:historico_id>/edit",
     methods=["GET", "POST"]
 )
@@ -446,7 +447,7 @@ def edit(historico_id):
 # FINALIZAR UN SUELDO VIGENTE
 # ============================================================
 
-@historicos_sueldos_bp.route(
+@historico_sueldos_bp.route(
     "/<int:historico_id>/finalizar",
     methods=["POST"]
 )

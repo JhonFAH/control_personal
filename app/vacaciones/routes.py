@@ -3,6 +3,8 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, abort,
 )
+from flask_login import login_required
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -105,6 +107,8 @@ def _validar_vacacion(form, vacacion_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @vacaciones_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     estado = request.args.get("estado", type=int)
@@ -139,6 +143,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @vacaciones_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -202,6 +208,8 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @vacaciones_bp.route("/<int:vacacion_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(vacacion_id):
     vacacion = db.session.get(Vacacion, vacacion_id) or abort(404)
     errores = {}
@@ -303,6 +311,8 @@ def edit(vacacion_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @vacaciones_bp.route("/<int:vacacion_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(vacacion_id):
     vacacion = db.session.get(Vacacion, vacacion_id) or abort(404)
 
@@ -317,6 +327,8 @@ def show(vacacion_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @vacaciones_bp.route("/<int:vacacion_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(vacacion_id):
     vacacion = db.session.get(Vacacion, vacacion_id) or abort(404)
     try:

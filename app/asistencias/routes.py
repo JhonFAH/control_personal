@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from flask import (
-    Blueprint, render_template, request, redirect,
+    render_template, request, redirect,
     url_for, flash, abort,
 )
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,6 +10,8 @@ from app.models.asistencia import Asistencia, TipoAsistencia
 from app.models.empleado import Empleado
 from app.models.tarjeta_control import TarjetaControl
 from app.models.empleado_tarjeta import EmpleadoTarjeta
+
+from flask_login import login_required  # Importamos la librería
 
 from flask import jsonify
 
@@ -80,6 +82,9 @@ def _validar_asistencia(form, asistencia_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @asistencias_bp.route("/", methods=["GET"])
+
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     fecha_filtro = request.args.get("fecha")
@@ -130,6 +135,8 @@ def index():
 # CREATE (Marcación de Asistencia)
 # ---------------------------------------------------------------------------
 @asistencias_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -175,6 +182,8 @@ def create():
 # SHOW
 # ---------------------------------------------------------------------------
 @asistencias_bp.route("/<int:asistencia_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(asistencia_id):
     asistencia = db.session.get(Asistencia, asistencia_id) or abort(404)
     catalogos = _cargar_catalogos()
@@ -190,6 +199,8 @@ def show(asistencia_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @asistencias_bp.route("/<int:asistencia_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(asistencia_id):
     asistencia = db.session.get(Asistencia, asistencia_id) or abort(404)
     try:

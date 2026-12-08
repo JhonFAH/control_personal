@@ -3,6 +3,9 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, abort,
 )
+
+from flask_login import login_required
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -93,6 +96,8 @@ def _validar_asignacion(form, asignacion_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @empleados_horarios_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     estado = request.args.get("estado", type=int)
@@ -128,6 +133,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @empleados_horarios_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -167,6 +174,8 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @empleados_horarios_bp.route("/<int:asignacion_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(asignacion_id):
     asignacion = db.session.get(EmpleadoHorario, asignacion_id) or abort(404)
     errores = {}
@@ -205,6 +214,8 @@ def edit(asignacion_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @empleados_horarios_bp.route("/<int:asignacion_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(asignacion_id):
     asignacion = db.session.get(EmpleadoHorario, asignacion_id) or abort(404)
     catalogos = _cargar_catalogos()
@@ -220,6 +231,8 @@ def show(asignacion_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @empleados_horarios_bp.route("/<int:asignacion_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(asignacion_id):
     asignacion = db.session.get(EmpleadoHorario, asignacion_id) or abort(404)
     try:

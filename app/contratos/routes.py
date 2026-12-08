@@ -13,6 +13,7 @@ from app.models.puesto import Puesto
 
 from app.contratos import contratos_bp
 
+from flask_login import login_required
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -119,6 +120,8 @@ def _validar_contrato(form, contrato_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @contratos_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     estado = request.args.get("estado", type=int)
@@ -153,6 +156,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @contratos_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -209,6 +214,8 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @contratos_bp.route("/<int:contrato_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(contrato_id):
     contrato = db.session.get(Contrato, contrato_id) or abort(404)
     errores = {}
@@ -277,6 +284,8 @@ def edit(contrato_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @contratos_bp.route("/<int:contrato_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(contrato_id):
     contrato = db.session.get(Contrato, contrato_id) or abort(404)
 
@@ -299,6 +308,8 @@ def show(contrato_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @contratos_bp.route("/<int:contrato_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(contrato_id):
     contrato = db.session.get(Contrato, contrato_id) or abort(404)
     try:
@@ -315,6 +326,8 @@ def delete(contrato_id):
 # Acción rápida: finalizar contrato (retiro)
 # ---------------------------------------------------------------------------
 @contratos_bp.route("/<int:contrato_id>/finalizar", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def finalizar(contrato_id):
     contrato = db.session.get(Contrato, contrato_id) or abort(404)
     try:

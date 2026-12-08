@@ -5,6 +5,8 @@ from flask import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 
+from flask_login import login_required
+
 from app.extensions import db
 from app.models.permiso import Permiso
 from app.models.empleado import Empleado
@@ -113,6 +115,8 @@ def _validar_permiso(form, permiso_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @permisos_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     estado = request.args.get("estado", type=int)
@@ -147,6 +151,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @permisos_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -190,6 +196,8 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @permisos_bp.route("/<int:permiso_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(permiso_id):
     permiso = db.session.get(Permiso, permiso_id) or abort(404)
     errores = {}
@@ -231,6 +239,8 @@ def edit(permiso_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @permisos_bp.route("/<int:permiso_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(permiso_id):
     permiso = db.session.get(Permiso, permiso_id) or abort(404)
     catalogos = _cargar_catalogos()
@@ -246,6 +256,8 @@ def show(permiso_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @permisos_bp.route("/<int:permiso_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(permiso_id):
     permiso = db.session.get(Permiso, permiso_id) or abort(404)
     try:

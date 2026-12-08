@@ -3,6 +3,8 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, abort,
 )
+from flask_login import login_required
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -102,6 +104,8 @@ def _validar_saldo(form, saldo_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @vacaciones_saldo_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     gestion_anio = request.args.get("gestion", type=int)
@@ -135,6 +139,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @vacaciones_saldo_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -174,6 +180,8 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @vacaciones_saldo_bp.route("/<int:saldo_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(saldo_id):
     saldo = db.session.get(VacacionSaldo, saldo_id) or abort(404)
     errores = {}
@@ -211,6 +219,8 @@ def edit(saldo_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @vacaciones_saldo_bp.route("/<int:saldo_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(saldo_id):
     saldo = db.session.get(VacacionSaldo, saldo_id) or abort(404)
 
@@ -225,6 +235,8 @@ def show(saldo_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @vacaciones_saldo_bp.route("/<int:saldo_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(saldo_id):
     saldo = db.session.get(VacacionSaldo, saldo_id) or abort(404)
     try:

@@ -14,6 +14,8 @@ from flask import (
     url_for
 )
 
+from flask_login import login_required
+
 # Importamos IntegrityError para controlar errores de restricciones de la BD.
 from sqlalchemy.exc import IntegrityError
 
@@ -259,6 +261,8 @@ def validar_empleado(datos, empleado_id=None):
 # ==============================================================================
 
 @empleados_bp.route("/")
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
 
     """Lista todos los empleados."""
@@ -278,6 +282,8 @@ def index():
 # ==============================================================================
 
 @empleados_bp.route("/<int:empleado_id>")
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def ver(empleado_id):
 
     """Muestra el detalle de un empleado."""
@@ -298,6 +304,8 @@ def ver(empleado_id):
 # ==============================================================================
 
 @empleados_bp.route("/nuevo", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def crear():
 
     """Registra un nuevo empleado."""
@@ -378,6 +386,8 @@ def crear():
     "/<int:empleado_id>/editar",
     methods=["GET", "POST"]
 )
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def editar(empleado_id):
 
     """Actualiza los datos de un empleado."""
@@ -466,6 +476,8 @@ def editar(empleado_id):
     "/<int:empleado_id>/desactivar",
     methods=["POST"]
 )
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def desactivar(empleado_id):
 
     """Desactiva un empleado sin eliminar sus registros."""

@@ -5,6 +5,8 @@ from flask import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 
+from flask_login import login_required
+
 from app.extensions import db
 from app.models.horario_trabajo import HorarioTrabajo
 from app.models.horario_detalle import HorarioDetalle
@@ -80,6 +82,8 @@ def _validar_horario(form, horario_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @horarios_trabajo_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     estado = request.args.get("estado", type=int)
@@ -109,6 +113,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @horarios_trabajo_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -180,6 +186,8 @@ def create():
 # EDIT (Agregado completo)
 # ---------------------------------------------------------------------------
 @horarios_trabajo_bp.route("/<int:horario_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(horario_id):
     horario = db.session.get(HorarioTrabajo, horario_id) or abort(404)
     errores = {}
@@ -249,6 +257,8 @@ def edit(horario_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @horarios_trabajo_bp.route("/<int:horario_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(horario_id):
     horario = db.session.get(HorarioTrabajo, horario_id) or abort(404)
     catalogos = _cargar_catalogos()
@@ -264,6 +274,8 @@ def show(horario_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @horarios_trabajo_bp.route("/<int:horario_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(horario_id):
     horario = db.session.get(HorarioTrabajo, horario_id) or abort(404)
     try:

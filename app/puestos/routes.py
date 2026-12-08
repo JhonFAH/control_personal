@@ -7,6 +7,7 @@ from flask import (
     url_for,
     flash
 )
+from flask_login import login_required
 
 # Importamos datetime para registrar automáticamente la fecha de creación.
 from datetime import datetime
@@ -26,6 +27,8 @@ from app.puestos import puestos_bp
 # ============================================================
 
 @puestos_bp.route("/")
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
 
     # Consultamos todos los puestos, ordenados por su identificador.
@@ -45,6 +48,8 @@ def index():
 # ============================================================
 
 @puestos_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
 
     # Comprobamos si se recibió el formulario.
@@ -129,6 +134,8 @@ def create():
 # ============================================================
 
 @puestos_bp.route("/<int:puesto_id>")
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(puesto_id):
 
     # Buscamos el puesto por su identificador.
@@ -147,6 +154,8 @@ def show(puesto_id):
 # ============================================================
 
 @puestos_bp.route("/<int:puesto_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(puesto_id):
 
     # Buscamos el puesto que queremos modificar.
@@ -243,6 +252,8 @@ def edit(puesto_id):
 # ============================================================
 
 @puestos_bp.route("/<int:puesto_id>/desactivar", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def desactivar(puesto_id):
 
     # Buscamos el puesto.

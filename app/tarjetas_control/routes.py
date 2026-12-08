@@ -3,6 +3,8 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, abort,
 )
+from flask_login import login_required
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -55,6 +57,8 @@ def _validar_tarjeta(form, tarjeta_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @tarjetas_control_bp.route("/", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def index():
     q = (request.args.get("q") or "").strip()
     estado = request.args.get("estado", type=int)
@@ -84,6 +88,8 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @tarjetas_control_bp.route("/create", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def create():
     errores = {}
 
@@ -120,6 +126,8 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @tarjetas_control_bp.route("/<int:tarjeta_id>/edit", methods=["GET", "POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def edit(tarjeta_id):
     tarjeta = db.session.get(TarjetaControl, tarjeta_id) or abort(404)
     errores = {}
@@ -154,6 +162,8 @@ def edit(tarjeta_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @tarjetas_control_bp.route("/<int:tarjeta_id>", methods=["GET"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def show(tarjeta_id):
     tarjeta = db.session.get(TarjetaControl, tarjeta_id) or abort(404)
     catalogos = _cargar_catalogos()
@@ -169,6 +179,8 @@ def show(tarjeta_id):
 # DELETE
 # ---------------------------------------------------------------------------
 @tarjetas_control_bp.route("/<int:tarjeta_id>/delete", methods=["POST"])
+@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+
 def delete(tarjeta_id):
     tarjeta = db.session.get(TarjetaControl, tarjeta_id) or abort(404)
     try:
