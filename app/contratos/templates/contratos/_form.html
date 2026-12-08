@@ -31,6 +31,8 @@
 
         <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
 
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
             {# -------------------- Empleado y Puesto -------------------- #}
             <div class="row">
                 <div class="col-md-6 mb-3">
