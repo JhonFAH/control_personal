@@ -5,13 +5,15 @@ from flask import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.extensions import db
+from app.extensions import db, csrf 
 from app.models.asistencia import Asistencia, TipoAsistencia
 from app.models.empleado import Empleado
 from app.models.tarjeta_control import TarjetaControl
 from app.models.empleado_tarjeta import EmpleadoTarjeta
 
-asistencias_bp = Blueprint("asistencias", __name__, url_prefix="/asistencias")
+from flask import jsonify
+
+from app.asistencias import asistencias_bp
 
 
 # ---------------------------------------------------------------------------
@@ -198,3 +200,94 @@ def delete(asistencia_id):
         db.session.rollback()
         flash(f"No se pudo eliminar: {e}", "danger")
     return redirect(url_for("asistencias.index"))
+
+
+
+
+# ---------------------------------------------------------------------------
+# API PARA EL ESP32 (REGISTRO AUTOMÁTICO POR RFID)
+# ---------------------------------------------------------------------------
+@asistencias_bp.route("/api/marcar", methods=["POST"])
+
+@csrf.exempt # Decimos a Flask que ignore la validación CSRF solo para la ruta de la API.
+
+def api_marcar_asistencia():
+    """
+    Endpoint que recibe el ESP32.
+    Recibe: {"uid": "A1B2C3D4"}
+    """
+    # 1. Recibir los datos JSON
+    data = request.get_json(silent=True)
+    if not data or "uid" not in data:
+        return jsonify({"status": "error", "mensaje": "Falta el campo 'uid' en el JSON"}), 400
+
+    uid_rfid = data.get("uid").strip().upper()
+
+    # 2. Buscar la tarjeta en la base de datos
+    tarjeta = TarjetaControl.query.filter_by(uid_rfid=uid_rfid).first()
+    if not tarjeta:
+        return jsonify({"status": "error", "mensaje": "Tarjeta no registrada"}), 404
+    
+    if tarjeta.estado_tarjeta == 0:
+        return jsonify({"status": "error", "mensaje": "Tarjeta inactiva/bloqueada"}), 403
+
+    # 3. Buscar qué empleado tiene asignada esa tarjeta HOY
+    ahora = datetime.now()
+    asignacion = EmpleadoTarjeta.query.filter(
+        EmpleadoTarjeta.tarjeta_control_id == tarjeta.tarjeta_control_id,
+        EmpleadoTarjeta.fecha_asignacion_tarjeta <= ahora,
+        db.or_(
+            EmpleadoTarjeta.fecha_baja_tarjeta.is_(None),
+            EmpleadoTarjeta.fecha_baja_tarjeta >= ahora
+        )
+    ).first()
+
+    if not asignacion:
+        return jsonify({"status": "error", "mensaje": "La tarjeta no está asignada a ningún empleado actualmente"}), 403
+
+    empleado_id = asignacion.empleado_id
+    empleado = Empleado.query.get(empleado_id)
+
+    # 4. Lógica Automática: ¿Es Entrada o Salida?
+    # Buscamos si ya marcó hoy. Si ya marcó entrada, esta será salida.
+    ultima_marcacion = Asistencia.query.filter_by(
+        empleado_id=empleado_id, 
+        fecha_asistencia=ahora.date()
+    ).order_by(Asistencia.hora_asistencia.desc()).first()
+
+    tipo = TipoAsistencia.ENTRADA
+    if ultima_marcacion:
+        if ultima_marcacion.tipo_asistencia == TipoAsistencia.ENTRADA:
+            tipo = TipoAsistencia.SALIDA
+        else:
+            # Si ya marcó salida, podríamos evitar que marque otra vez o registrar otra entrada
+            return jsonify({"status": "error", "mensaje": "El empleado ya completó sus marcaciones de hoy"}), 400
+
+    # 5. Guardar la asistencia
+    try:
+        cod_generado = f"AST-ESP32-{ahora.strftime('%Y%m%d%H%M%S')}"
+        
+        nueva_asistencia = Asistencia(
+            empleado_id=empleado_id,
+            tarjeta_control_id=tarjeta.tarjeta_control_id,
+            cod_asistencia=cod_generado,
+            fecha_asistencia=ahora.date(),
+            hora_asistencia=ahora.time(),
+            tipo_asistencia=tipo,
+            observacion_asistencia="Registro automático por lector RFID",
+        )
+        db.session.add(nueva_asistencia)
+        db.session.commit()
+
+        tipo_str = "ENTRADA" if tipo == TipoAsistencia.ENTRADA else "SALIDA"
+        return jsonify({
+            "status": "success", 
+            "mensaje": f"Marcación exitosa: {tipo_str}",
+            "empleado": f"{empleado.nombre_emp} {empleado.apellido_pat}",
+            "tipo": tipo_str,
+            "hora": ahora.strftime('%H:%M:%S')
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"status": "error", "mensaje": f"Error en base de datos: {str(e)}"}), 500

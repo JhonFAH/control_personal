@@ -10,7 +10,7 @@ from app.models.vacacion import Vacacion
 from app.models.vacacion_saldo import VacacionSaldo
 from app.models.empleado import Empleado
 
-vacaciones_bp = Blueprint("vacaciones", __name__, url_prefix="/vacaciones")
+from app.vacaciones import vacaciones_bp
 
 
 # ---------------------------------------------------------------------------

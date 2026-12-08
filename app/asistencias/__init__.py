@@ -8,5 +8,5 @@ asistencias_bp = Blueprint(
     "asistencias", __name__, url_prefix="/asistencias", template_folder="templates"
 )
 
-# Importamos las rutas que estan dentro de app/empleados/routes.py
+# Importamos las rutas que estan dentro de app/asistencias/routes.py
 from app.asistencias import routes

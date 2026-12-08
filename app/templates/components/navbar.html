@@ -3,6 +3,11 @@
 
     <div class="container-fluid">
 
+         <!-- BOTÓN PARA ABRIR EL SIDEBAR (Solo visible en celulares) -->
+        <button class="btn btn-dark d-md-none me-2" type="button" id="toggleSidebar">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+
         <!-- Nombre del sistema -->
         <a class="navbar-brand" href="{{ url_for('main.index') }}">
             Mi Sistema

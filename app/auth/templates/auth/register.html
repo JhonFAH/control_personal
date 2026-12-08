@@ -24,6 +24,9 @@
 
                 <form action="" method="POST">
 
+                    <!-- Protegemos el formulario con csrf. -->
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                     <!-- Nombre de usuario -->
                     <div class="mb-3">
 

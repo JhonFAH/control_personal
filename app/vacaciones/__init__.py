@@ -1,4 +1,4 @@
-# CREACION DE BLUEPRINT PARA asistencias.
+# CREACION DE BLUEPRINT PARA vacaciones.
 
 # Importamos la libreria Blueprint, para manejar las rutas dentro de "vacaciones".
 from flask import Blueprint
