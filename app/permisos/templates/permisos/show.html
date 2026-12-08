@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Detalle de Permiso{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with permiso=permiso, readonly=True, form_title="Detalle del Permiso", submit_text="",
+            form_action=url_for('permisos.show', permiso_id=permiso.permiso_id), errores={}, empleados=empleados, 
+            estados_permiso=estados_permiso, tipos_duracion=tipos_duracion, tipos_permiso=tipos_permiso %}
+        {% include "permisos/_form.html" %}
+    {% endwith %}
+    
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('permisos.index') }}" class="btn btn-secondary">Volver</a>
+        <a href="{{ url_for('permisos.edit', permiso_id=permiso.permiso_id) }}" class="btn btn-warning">Editar</a>
+        <form method="post" action="{{ url_for('permisos.delete', permiso_id=permiso.permiso_id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar este permiso?');">
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

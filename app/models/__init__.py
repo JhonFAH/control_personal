@@ -20,3 +20,5 @@ from app.models.historico_sueldo import HistoricoSueldo
 
 from app.models.vacacion import Vacacion
 from app.models.vacacion_saldo import VacacionSaldo
+
+from app.models.permiso import Permiso

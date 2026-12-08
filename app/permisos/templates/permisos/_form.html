@@ -1,0 +1,143 @@
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
+
+{% macro err(field) -%}
+    {% if errores and errores[field] %}<div class="invalid-feedback d-block">{{ errores[field] }}</div>{% endif %}
+{%- endmacro %}
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ form_title or "Permiso" }}</h5>
+    </div>
+
+    <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">Empleado <span class="text-danger">*</span></label>
+                    <select name="empleado_id" class="form-select {{ cls('empleado_id') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for e in empleados %}
+                            <option value="{{ e.empleado_id }}" {% if permiso and permiso.empleado_id == e.empleado_id %}selected{% endif %}>
+                                {{ e.apellido_pat }} {{ e.apellido_mat }}, {{ e.nombre_emp }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {{ err('empleado_id') }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Estado</label>
+                    <select name="estado_permiso" class="form-select {{ cls('estado_permiso') }}" {% if readonly %}disabled{% endif %}>
+                        {% for value, label in estados_permiso %}
+                            <option value="{{ value }}" {% if (permiso and permiso.estado_permiso == value) or (not permiso and value == 1) %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('estado_permiso') }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de Permiso <span class="text-danger">*</span></label>
+                    <select name="tipo_permiso" class="form-select {{ cls('tipo_permiso') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for t in tipos_permiso %}
+                            <option value="{{ t }}" {% if permiso and permiso.tipo_permiso == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('tipo_permiso') }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de Duración <span class="text-danger">*</span></label>
+                    <select name="tipo_duracion" id="tipo_duracion" class="form-select {{ cls('tipo_duracion') }}" {% if readonly %}disabled{% endif %}>
+                        {% for value, label in tipos_duracion %}
+                            <option value="{{ value }}" {% if (permiso and permiso.tipo_duracion == value) or (not permiso and value == 2) %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('tipo_duracion') }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Fecha Inicio <span class="text-danger">*</span></label>
+                    <input type="date" name="fecha_inicio_permiso" class="form-control {{ cls('fecha_inicio_permiso') }}"
+                           value="{{ permiso.fecha_inicio_permiso.isoformat() if permiso and permiso.fecha_inicio_permiso else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('fecha_inicio_permiso') }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Fecha Fin <span class="text-danger">*</span></label>
+                    <input type="date" name="fecha_fin_permiso" class="form-control {{ cls('fecha_fin_permiso') }}"
+                           value="{{ permiso.fecha_fin_permiso.isoformat() if permiso and permiso.fecha_fin_permiso else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('fecha_fin_permiso') }}
+                </div>
+            </div>
+
+            {# Bloque de horas #}
+            {% set es_por_horas = (permiso and permiso.tipo_duracion == 1) or (not permiso and False) %}
+            <div class="row" id="bloque-horas" style="display: {{ 'flex' if es_por_horas else 'none' }};">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Hora Inicio <span class="text-danger">*</span></label>
+                    <input type="time" name="hora_inicio_permiso" class="form-control {{ cls('hora_inicio_permiso') }}"
+                           value="{{ permiso.hora_inicio_permiso.strftime('%H:%M') if permiso and permiso.hora_inicio_permiso else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('hora_inicio_permiso') }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Hora Fin <span class="text-danger">*</span></label>
+                    <input type="time" name="hora_fin_permiso" class="form-control {{ cls('hora_fin_permiso') }}"
+                           value="{{ permiso.hora_fin_permiso.strftime('%H:%M') if permiso and permiso.hora_fin_permiso else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('hora_fin_permiso') }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">Motivo (Opcional)</label>
+                    <input type="text" name="motivo_permiso" maxlength="50" class="form-control {{ cls('motivo_permiso') }}"
+                           value="{{ permiso.motivo_permiso if permiso else '' }}" {% if readonly %}readonly{% endif %}>
+                    {{ err('motivo_permiso') }}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('permisos.index') }}" class="btn btn-secondary">
+                    {{ 'Volver' if readonly else 'Cancelar' }}
+                </a>
+                {% if not readonly %}
+                    <button type="submit" class="btn btn-primary">{{ submit_text or 'Guardar' }}</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if not readonly %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectDuracion = document.getElementById('tipo_duracion');
+    const bloqueHoras = document.getElementById('bloque-horas');
+
+    function toggleHoras() {
+        if (selectDuracion.value === '1') {
+            bloqueHoras.style.display = 'flex';
+        } else {
+            bloqueHoras.style.display = 'none';
+        }
+    }
+
+    selectDuracion.addEventListener('change', toggleHoras);
+});
+</script>
+{% endif %}

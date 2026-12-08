@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Registrar Permiso{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with permiso=None, readonly=False, form_title="Registrar Permiso", submit_text="Guardar Permiso",
+            form_action=url_for('permisos.create'), errores=errores, empleados=empleados, estados_permiso=estados_permiso, 
+            tipos_duracion=tipos_duracion, tipos_permiso=tipos_permiso %}
+        {% include "permisos/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

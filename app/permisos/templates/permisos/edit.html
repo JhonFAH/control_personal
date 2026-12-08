@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Editar Permiso{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with readonly=False, form_title="Editar Permiso #" ~ permiso.permiso_id, submit_text="Guardar cambios",
+            form_action=url_for('permisos.edit', permiso_id=permiso.permiso_id), errores=errores, empleados=empleados, 
+            estados_permiso=estados_permiso, tipos_duracion=tipos_duracion, tipos_permiso=tipos_permiso %}
+        {% include "permisos/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

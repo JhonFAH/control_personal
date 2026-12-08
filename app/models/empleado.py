@@ -54,6 +54,10 @@ class Empleado(db.Model):
 
     # Relacion con tabla  empleados_horarios.
     empleados_horarios = db.relationship("EmpleadoHorario", back_populates="empleado")
+    
+    # Relacion con tabla permisos.
+    # En tu modelo Permiso:
+    permisos = db.relationship("Permiso", back_populates="empleado")
 
     # Método para representar el objeto en consola o logs.
     def __repr__(self):
