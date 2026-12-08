@@ -4,7 +4,6 @@ from flask import (
     url_for, flash, abort,
 )
 from sqlalchemy.exc import SQLAlchemyError
-
 from flask_login import login_required
 
 from app.extensions import db
@@ -32,7 +31,6 @@ def _parse_datetime(valor):
     if not valor:
         return None
     try:
-        # El input datetime-local envía el formato "2026-12-08T14:30"
         return datetime.strptime(valor, "%Y-%m-%dT%H:%M")
     except ValueError:
         return None
@@ -102,8 +100,7 @@ def _validar_asignacion(form, asignacion_id=None):
 # INDEX
 # ---------------------------------------------------------------------------
 @empleados_tarjetas_bp.route("/", methods=["GET"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+@login_required
 def index():
     q = (request.args.get("q") or "").strip()
     
@@ -126,7 +123,7 @@ def index():
         "empleados_tarjetas/index.html",
         asignaciones=asignaciones,
         q=q,
-        hoy=datetime.now() # Para validar en la vista si está activa
+        hoy=datetime.now()
     )
 
 
@@ -134,8 +131,7 @@ def index():
 # CREATE
 # ---------------------------------------------------------------------------
 @empleados_tarjetas_bp.route("/create", methods=["GET", "POST"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+@login_required
 def create():
     errores = {}
 
@@ -173,8 +169,7 @@ def create():
 # EDIT
 # ---------------------------------------------------------------------------
 @empleados_tarjetas_bp.route("/<int:asignacion_id>/edit", methods=["GET", "POST"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+@login_required
 def edit(asignacion_id):
     asignacion = db.session.get(EmpleadoTarjeta, asignacion_id) or abort(404)
     errores = {}
@@ -211,8 +206,7 @@ def edit(asignacion_id):
 # SHOW
 # ---------------------------------------------------------------------------
 @empleados_tarjetas_bp.route("/<int:asignacion_id>", methods=["GET"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+@login_required
 def show(asignacion_id):
     asignacion = db.session.get(EmpleadoTarjeta, asignacion_id) or abort(404)
     catalogos = _cargar_catalogos()
@@ -225,11 +219,33 @@ def show(asignacion_id):
 
 
 # ---------------------------------------------------------------------------
+# DAR DE BAJA (Desasignar tarjeta)
+# ---------------------------------------------------------------------------
+@empleados_tarjetas_bp.route("/<int:asignacion_id>/dar-baja", methods=["POST"])
+@login_required
+def dar_baja(asignacion_id):
+    asignacion = db.session.get(EmpleadoTarjeta, asignacion_id) or abort(404)
+    
+    if asignacion.fecha_baja_tarjeta:
+        flash("Esta tarjeta ya fue dada de baja anteriormente.", "warning")
+        return redirect(url_for("empleados_tarjetas.show", asignacion_id=asignacion.empleado_tarjeta_id))
+
+    try:
+        asignacion.fecha_baja_tarjeta = datetime.now()
+        db.session.commit()
+        flash("Tarjeta dada de baja correctamente. Ya está disponible para otro empleado.", "success")
+    except SQLAlchemyError as e:
+        db.session.rollback()
+        flash(f"Error al dar de baja la tarjeta: {e}", "danger")
+        
+    return redirect(url_for("empleados_tarjetas.show", asignacion_id=asignacion.empleado_tarjeta_id))
+
+
+# ---------------------------------------------------------------------------
 # DELETE
 # ---------------------------------------------------------------------------
 @empleados_tarjetas_bp.route("/<int:asignacion_id>/delete", methods=["POST"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+@login_required
 def delete(asignacion_id):
     asignacion = db.session.get(EmpleadoTarjeta, asignacion_id) or abort(404)
     try:

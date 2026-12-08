@@ -12,5 +12,5 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
      # Tiempo de inactividad permitido en minutos (30 por defecto)
-    INACTIVE_SESSION_TIMEOUT = 1
+    INACTIVE_SESSION_TIMEOUT = 3
     

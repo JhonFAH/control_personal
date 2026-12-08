@@ -7,11 +7,29 @@
         {% include "empleados_tarjetas/_form.html" %}
     {% endwith %}
     
-    <div class="d-flex justify-content-end gap-2 mt-3">
+    <div class="d-flex justify-content-end gap-2 mt-3 align-items-center">
         <a href="{{ url_for('empleados_tarjetas.index') }}" class="btn btn-secondary">Volver</a>
         <a href="{{ url_for('empleados_tarjetas.edit', asignacion_id=asignacion.empleado_tarjeta_id) }}" class="btn btn-warning">Editar</a>
-        <form method="post" action="{{ url_for('empleados_tarjetas.delete', asignacion_id=asignacion.empleado_tarjeta_id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar esta asignación?');">
-            <button type="submit" class="btn btn-danger">Eliminar</button>
+        
+        <!-- BOTÓN DE DAR DE BAJA -->
+        {% if not asignacion.fecha_baja_tarjeta %}
+            <form method="post" action="{{ url_for('empleados_tarjetas.dar_baja', asignacion_id=asignacion.empleado_tarjeta_id) }}" class="d-inline"
+                  onsubmit="return confirm('¿Estás seguro de dar de baja esta tarjeta? Ya no estará asignada a este empleado.');">
+                
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-x-circle"></i> Dar de Baja Tarjeta
+                </button>
+            </form>
+        {% else %}
+            <span class="badge bg-secondary p-2 d-flex align-items-center">
+                <i class="bi bi-info-circle me-1"></i> Tarjeta dada de baja el {{ asignacion.fecha_baja_tarjeta.strftime('%d/%m/%Y %H:%M') }}
+            </span>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('empleados_tarjetas.delete', asignacion_id=asignacion.empleado_tarjeta_id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar este registro del historial permanentemente?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger">Eliminar Registro</button>
         </form>
     </div>
 </div>

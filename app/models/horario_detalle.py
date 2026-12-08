@@ -15,7 +15,7 @@ class HorarioDetalle(db.Model):
     dia_semana = db.Column(db.Integer, nullable=False) # 1=lunes, 2=martes ....
     hora_inicio = db.Column(db.Time, nullable=False)
     hora_fin = db.Column(db.Time, nullable=False)
-    tipo_jornada = db.Column(db.Integer, nullable=False)
+    tipo_jornada = db.Column(db.Integer, nullable=True) # 1=jornada completa, 2=media jornada
     cruza_medianoche = db.Column(db.Boolean, nullable=False, default=False)
 
     # Relacion con tabla horarios_trabajo

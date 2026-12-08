@@ -2,8 +2,13 @@
 {% block title %}Registrar Saldo{% endblock %}
 {% block content %}
 <div class="container mt-4">
-    {% with saldo=None, readonly=False, form_title="Registrar nuevo saldo", submit_text="Guardar",
-            form_action=url_for('vacaciones_saldo.create'), errores=errores, empleados=empleados %}
+    {% with saldo=None, 
+            readonly=False,
+            form_title="Registrar nuevo saldo",
+            submit_text="Guardar",
+            form_action=url_for('vacaciones_saldo.create'),
+            errores=errores,
+            empleados=empleados %}
         {% include "vacaciones_saldo/_form.html" %}
     {% endwith %}
 </div>

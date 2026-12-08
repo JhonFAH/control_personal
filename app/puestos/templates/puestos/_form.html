@@ -1,136 +1,77 @@
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
 
-{# Formulario reutilizable para crear, editar y visualizar puestos. #}
+{% macro err(field) -%}
+    {% if errores and errores[field] %}<div class="invalid-feedback d-block">{{ errores[field] }}</div>{% endif %}
+{%- endmacro %}
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
 
 <div class="card shadow-sm">
-
-    {# Encabezado del formulario. #}
     <div class="card-header bg-primary text-white">
-
-        <h4 class="mb-0">
-            <i class="bi bi-briefcase"></i>
-            {{ form_title }}
-        </h4>
-
+        <h5 class="mb-0">{{ form_title or "Puesto" }}</h5>
     </div>
 
     <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
 
-        {# Formulario HTML. #}
-        <form method="POST" action="{{ form_action }}">
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            {# Campo: nombre del puesto. #}
-            <div class="mb-3">
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">Nombre del Puesto <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre_puesto" maxlength="35" 
+                           class="form-control {{ cls('nombre_puesto') }}"
+                           value="{{ puesto.nombre_puesto if puesto else '' }}" 
+                           placeholder="Ej. Gerente de Ventas" 
+                           {% if readonly %}readonly{% endif %}>
+                    {{ err('nombre_puesto') }}
+                </div>
 
-                <label for="nombre_puesto" class="form-label">
-                    Nombre del puesto
-                    <span class="text-danger">*</span>
-                </label>
-
-                <input
-                    type="text"
-                    class="form-control {% if errores.get('nombre_puesto') %}is-invalid{% endif %}"
-                    id="nombre_puesto"
-                    name="nombre_puesto"
-                    maxlength="35"
-                    value="{{ request.form.get('nombre_puesto', puesto.nombre_puesto if puesto else '') }}"
-                    {% if readonly %}readonly{% endif %}
-                >
-
-                {% if errores.get('nombre_puesto') %}
-                    <div class="invalid-feedback">
-                        {{ errores.get('nombre_puesto') }}
-                    </div>
-                {% endif %}
-
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Estado</label>
+                    <select name="estado_puesto" class="form-select {{ cls('estado_puesto') }}" {% if readonly %}disabled{% endif %}>
+                        {% for value, label in estados_puesto %}
+                            <option value="{{ value }}" {% if (puesto and puesto.estado_puesto == value) or (not puesto and value == 1) %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('estado_puesto') }}
+                </div>
             </div>
 
-            {# Campo: descripción del puesto. #}
-            <div class="mb-3">
-
-                <label for="descripcion_puesto" class="form-label">
-                    Descripción
-                </label>
-
-                <textarea
-                    class="form-control {% if errores.get('descripcion_puesto') %}is-invalid{% endif %}"
-                    id="descripcion_puesto"
-                    name="descripcion_puesto"
-                    rows="3"
-                    maxlength="50"
-                    {% if readonly %}readonly{% endif %}
-                >{{ request.form.get('descripcion_puesto', puesto.descripcion_puesto if puesto else '') }}</textarea>
-
-                {% if errores.get('descripcion_puesto') %}
-                    <div class="invalid-feedback">
-                        {{ errores.get('descripcion_puesto') }}
-                    </div>
-                {% endif %}
-
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">Descripción</label>
+                    <input type="text" name="descripcion_puesto" maxlength="50" 
+                           class="form-control {{ cls('descripcion_puesto') }}"
+                           value="{{ puesto.descripcion_puesto if puesto else '' }}" 
+                           placeholder="Breve descripción de las funciones" 
+                           {% if readonly %}readonly{% endif %}>
+                    {{ err('descripcion_puesto') }}
+                </div>
             </div>
 
-            {# Mostramos información adicional cuando existe un puesto. #}
             {% if puesto %}
-
-                <div class="mb-3">
-
-                    <label for="estado_puesto" class="form-label">
-                        Estado
-                    </label>
-
-                    <input
-                        type="text"
-                        class="form-control"
-                        id="estado_puesto"
-                        value="{{ 'Activo' if puesto.estado_puesto == 1 else 'Inactivo' }}"
-                        disabled
-                    >
-
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Fecha de Creación</label>
+                    <input type="text" class="form-control" value="{{ puesto.fecha_creacion_puesto }}" readonly>
                 </div>
-
-                <div class="mb-3">
-
-                    <label for="fecha_creacion_puesto" class="form-label">
-                        Fecha de creación
-                    </label>
-
-                    <input
-                        type="text"
-                        class="form-control"
-                        id="fecha_creacion_puesto"
-                        value="{{ puesto.fecha_creacion_puesto }}"
-                        disabled
-                    >
-
-                </div>
-
+            </div>
             {% endif %}
 
-            {# Botones del formulario. #}
-            <div class="d-flex justify-content-between mt-4">
-
-                <a href="{{ url_for('puestos.index') }}"
-                   class="btn btn-secondary">
-
-                    <i class="bi bi-arrow-left"></i>
-                    Volver
-
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('puestos.index') }}" class="btn btn-secondary">
+                    {{ 'Volver' if readonly else 'Cancelar' }}
                 </a>
-
                 {% if not readonly %}
-
-                    <button type="submit" class="btn btn-primary">
-
-                        <i class="bi bi-save"></i>
-                        {{ submit_text }}
-
-                    </button>
-
+                    <button type="submit" class="btn btn-primary">{{ submit_text or 'Guardar' }}</button>
                 {% endif %}
-
             </div>
-
         </form>
-
     </div>
-
 </div>

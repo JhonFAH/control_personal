@@ -1,26 +1,10 @@
-{% extends "base.html" %} {# Heredamos de la plantilla base. #}
-
-{% block title %}Registrar puesto{% endblock %}
-
+{% extends "base.html" %}
+{% block title %}Registrar Puesto{% endblock %}
 {% block content %}
-
-    <div class="container mt-4">
-
-        {# Definimos las variables que recibirá el formulario reutilizable. #}
-        {% with
-            puesto=None,
-            readonly=False,
-            form_title="Registrar nuevo puesto",
-            submit_text="Guardar puesto",
-            form_action=url_for('puestos.create'),
-            errores=errores
-        %}
-
-            {# Incluimos el formulario reutilizable. #}
-            {% include "puestos/_form.html" %}
-
-        {% endwith %}
-
-    </div>
-
+<div class="container mt-4">
+    {% with puesto=None, readonly=False, form_title="Registrar Nuevo Puesto", submit_text="Guardar Puesto",
+            form_action=url_for('puestos.create'), errores=errores, estados_puesto=estados_puesto %}
+        {% include "puestos/_form.html" %}
+    {% endwith %}
+</div>
 {% endblock %}

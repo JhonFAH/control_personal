@@ -8,6 +8,8 @@
     </div>
 
     <form method="get" class="row g-2 mb-3">
+        
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="col-auto">
             <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Buscar empleado o UID...">
         </div>
@@ -35,7 +37,7 @@
                 <td>{{ a.fecha_asignacion_tarjeta.strftime('%Y-%m-%d %H:%M') if a.fecha_asignacion_tarjeta else '—' }}</td>
                 <td>{{ a.fecha_baja_tarjeta.strftime('%Y-%m-%d %H:%M') if a.fecha_baja_tarjeta else '—' }}</td>
                 <td>
-                    {% if not a.fecha_baja_tarjeta or a.fecha_baja_tarjeta >= hoy %}
+                    {% if not a.fecha_baja_tarjeta %}
                         <span class="badge bg-success">Activa</span>
                     {% else %}
                         <span class="badge bg-secondary">Histórica</span>
@@ -44,6 +46,14 @@
                 <td class="text-end">
                     <a href="{{ url_for('empleados_tarjetas.show', asignacion_id=a.empleado_tarjeta_id) }}" class="btn btn-sm btn-info">Ver</a>
                     <a href="{{ url_for('empleados_tarjetas.edit', asignacion_id=a.empleado_tarjeta_id) }}" class="btn btn-sm btn-warning">Editar</a>
+                    
+                    <!-- BOTÓN RÁPIDO DE DAR DE BAJA (Solo si está activa) -->
+                    {% if not a.fecha_baja_tarjeta %}
+                        <form method="post" action="{{ url_for('empleados_tarjetas.dar_baja', asignacion_id=a.empleado_tarjeta_id) }}" class="d-inline" onsubmit="return confirm('¿Dar de baja esta tarjeta?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Dar de Baja</button>
+                        </form>
+                    {% endif %}
                 </td>
             </tr>
             {% else %}
@@ -52,4 +62,4 @@
         </tbody>
     </table>
 </div>
-{% endblock %}S
+{% endblock %}

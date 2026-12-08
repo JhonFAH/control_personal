@@ -29,7 +29,7 @@
                            value="{{ tarjeta.uid_rfid if tarjeta else '' }}" 
                            placeholder="Ej. A1B2C3D4" 
                            {% if readonly %}readonly{% endif %}>
-                    <small class="text-muted">Escanea la tarjeta o ingresa el código manualmente.</small>
+                    
                     {{ err('uid_rfid') }}
                 </div>
 

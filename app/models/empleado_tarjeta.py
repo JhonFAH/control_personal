@@ -10,7 +10,7 @@ class EmpleadoTarjeta(db.Model):
     tarjeta_control_id = db.Column(db.Integer,db.ForeignKey("tarjetas_control.tarjeta_control_id"),nullable=False)
     empleado_id = db.Column(db.Integer,db.ForeignKey("empleados.empleado_id"),nullable=False)
     fecha_asignacion_tarjeta = db.Column(db.DateTime, default= datetime.utcnow, nullable=True)
-    fecha_baja_tarjeta = db.Column(db.DateTime, default=datetime.utcnow, nullable=True)
+    fecha_baja_tarjeta = db.Column(db.DateTime, nullable=True)
 
     # Relacion con tabla empleados.
     empleado = db.relationship("Empleado", back_populates="empleados_tarjetas")

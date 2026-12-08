@@ -1,27 +1,68 @@
-
-{% extends "base.html" %} {# Heredamos de la plantilla base. #}
-
-{% block title %}Detalle del puesto{% endblock %}
-
+{% extends "base.html" %}
+{% block title %}Detalle del Puesto{% endblock %}
 {% block content %}
+<div class="container mt-4">
+    {% with puesto=puesto, readonly=True, form_title="Detalle del Puesto", submit_text="",
+            form_action=url_for('puestos.show', puesto_id=puesto.puesto_id), errores={}, estados_puesto=estados_puesto %}
+        {% include "puestos/_form.html" %}
+    {% endwith %}
 
-    <div class="container mt-4">
-
-        {# Definimos las variables que recibirá el formulario reutilizable. #}
-        {% with
-            puesto=puesto,
-            readonly=True,
-            form_title="Detalle del puesto",
-            submit_text="",
-            form_action=url_for('puestos.show', puesto_id=puesto.puesto_id),
-            errores={}
-        %}
-
-            {# Incluimos el formulario reutilizable. #}
-            {% include "puestos/_form.html" %}
-
-        {% endwith %}
-
+    <!-- Tabla de contratos asociados al puesto -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Empleados con este Puesto</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Empleado</th>
+                        <th>Fecha Inicio Contrato</th>
+                        <th>Sueldo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in contratos %}
+                    <tr>
+                        <td>{{ c.empleado.apellido_pat }} {{ c.empleado.nombre_emp }}</td>
+                        <td>{{ c.fecha_inicio_c }}</td>
+                        <td>{{ "{:,.2f}".format(c.sueldo_acordado) }}</td>
+                        <td>
+                            {% if c.estado_contrato == 1 %}
+                                <span class="badge bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactivo</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-center text-muted py-3">No hay contratos asociados a este puesto.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
-
+    
+    <!-- BOTONES DE ACCIÓN -->
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('puestos.index') }}" class="btn btn-secondary">Volver</a>
+        <a href="{{ url_for('puestos.edit', puesto_id=puesto.puesto_id) }}" class="btn btn-warning">Editar</a>
+        
+        <!-- BOTÓN DE DESACTIVAR/ACTIVAR -->
+        <form method="post" action="{{ url_for('puestos.toggle_estado', puesto_id=puesto.puesto_id) }}" class="d-inline"
+              onsubmit="return confirm('¿Estás seguro de cambiar el estado de este puesto?');">
+            
+            {% if puesto.estado_puesto == 1 %}
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-x-circle"></i> Desactivar Puesto
+                </button>
+            {% else %}
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-circle"></i> Activar Puesto
+                </button>
+            {% endif %}
+        </form>
+    </div>
+</div>
 {% endblock %}

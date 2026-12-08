@@ -1,286 +1,200 @@
-
-# Importamos las herramientas necesarias de Flask.
+from datetime import date
 from flask import (
-    render_template,
-    request,
-    redirect,
-    url_for,
-    flash
+    Blueprint, render_template, request, redirect,
+    url_for, flash, abort,
 )
+from sqlalchemy.exc import SQLAlchemyError
 from flask_login import login_required
 
-# Importamos datetime para registrar automáticamente la fecha de creación.
-from datetime import datetime
-
-# Importamos el objeto db para trabajar con la base de datos.
 from app.extensions import db
-
-# Importamos el modelo Puesto.
 from app.models.puesto import Puesto
+from app.models.contrato import Contrato
 
-# Importamos el Blueprint del módulo.
 from app.puestos import puestos_bp
 
 
-# ============================================================
-# LISTAR PUESTOS
-# ============================================================
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+def _cargar_catalogos():
+    return {
+        "estados_puesto": [
+            (1, "Activo"),
+            (0, "Inactivo"),
+        ]
+    }
 
-@puestos_bp.route("/")
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
 
+def _validar_puesto(form, puesto_id=None):
+    errores = {}
+    datos = {}
+
+    nombre = (form.get("nombre_puesto") or "").strip()
+    if not nombre:
+        errores["nombre_puesto"] = "El nombre del puesto es obligatorio."
+    elif len(nombre) > 35:
+        errores["nombre_puesto"] = "El nombre no puede superar los 35 caracteres."
+    else:
+        datos["nombre_puesto"] = nombre
+
+    descripcion = (form.get("descripcion_puesto") or "").strip()
+    if len(descripcion) > 50:
+        errores["descripcion_puesto"] = "La descripción no puede superar los 50 caracteres."
+    datos["descripcion_puesto"] = descripcion or None
+
+    estado = form.get("estado_puesto", type=int)
+    datos["estado_puesto"] = estado if estado in (0, 1) else 1
+
+    return errores, datos
+
+
+# ---------------------------------------------------------------------------
+# INDEX
+# ---------------------------------------------------------------------------
+@puestos_bp.route("/", methods=["GET"])
+# @login_required
 def index():
+    q = (request.args.get("q") or "").strip()
+    estado = request.args.get("estado", type=int)
 
-    # Consultamos todos los puestos, ordenados por su identificador.
-    puestos = Puesto.query.order_by(
-        Puesto.puesto_id.desc()
-    ).all()
+    query = Puesto.query
 
-    # Enviamos los puestos a la plantilla index.html.
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            db.or_(
+                Puesto.nombre_puesto.ilike(like),
+                Puesto.descripcion_puesto.ilike(like),
+            )
+        )
+    if estado in (0, 1):
+        query = query.filter(Puesto.estado_puesto == estado)
+
+    puestos = query.order_by(Puesto.nombre_puesto).all()
+    catalogos = _cargar_catalogos()
+
     return render_template(
         "puestos/index.html",
-        puestos=puestos
+        puestos=puestos,
+        q=q,
+        estado=estado,
+        estados_puesto=catalogos["estados_puesto"],
     )
 
 
-# ============================================================
-# REGISTRAR PUESTO
-# ============================================================
-
+# ---------------------------------------------------------------------------
+# CREATE
+# ---------------------------------------------------------------------------
 @puestos_bp.route("/create", methods=["GET", "POST"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+# @login_required
 def create():
+    errores = {}
 
-    # Comprobamos si se recibió el formulario.
     if request.method == "POST":
+        errores, datos = _validar_puesto(request.form)
 
-        # Obtenemos los datos enviados por el formulario.
-        nombre_puesto = request.form.get(
-            "nombre_puesto", ""
-        ).strip()
+        if not errores:
+            try:
+                puesto = Puesto(
+                    nombre_puesto=datos["nombre_puesto"],
+                    descripcion_puesto=datos["descripcion_puesto"],
+                    estado_puesto=datos["estado_puesto"],
+                    fecha_creacion_puesto=date.today(),
+                )
+                db.session.add(puesto)
+                db.session.commit()
 
-        descripcion_puesto = request.form.get(
-            "descripcion_puesto", ""
-        ).strip()
+                flash("Puesto registrado correctamente.", "success")
+                return redirect(url_for("puestos.show", puesto_id=puesto.puesto_id))
 
-        # Diccionario para almacenar errores de validación.
-        errores = {}
+            except SQLAlchemyError as e:
+                db.session.rollback()
+                flash(f"Error al guardar el puesto: {e}", "danger")
+                errores["_general"] = "No se pudo guardar el puesto."
 
-        # Validamos que el nombre no esté vacío.
-        if not nombre_puesto:
-            errores["nombre_puesto"] = "El nombre del puesto es obligatorio."
-
-        # Validamos la longitud del nombre.
-        elif len(nombre_puesto) > 35:
-            errores["nombre_puesto"] = "El nombre no puede superar los 35 caracteres."
-
-        # Validamos la longitud de la descripción.
-        if len(descripcion_puesto) > 50:
-            errores["descripcion_puesto"] = "La descripción no puede superar los 50 caracteres."
-
-        # Comprobamos si ya existe un puesto con el mismo nombre.
-        if nombre_puesto:
-
-            puesto_existente = Puesto.query.filter(
-                db.func.lower(Puesto.nombre_puesto) == nombre_puesto.lower()
-            ).first()
-
-            if puesto_existente:
-                errores["nombre_puesto"] = "Ya existe un puesto con ese nombre."
-
-        # Si existen errores, mostramos nuevamente el formulario.
-        if errores:
-
-            return render_template(
-                "puestos/create.html",
-                errores=errores
-            )
-
-        # Creamos el nuevo objeto Puesto.
-        nuevo_puesto = Puesto(
-            nombre_puesto=nombre_puesto,
-            descripcion_puesto=descripcion_puesto or None,
-            estado_puesto=1,
-            fecha_creacion_puesto=datetime.now().date()
-        )
-
-        try:
-
-            # Guardamos el nuevo puesto en la base de datos.
-            db.session.add(nuevo_puesto)
-            db.session.commit()
-
-            flash("El puesto se registró correctamente.", "success")
-
-            return redirect(url_for("puestos.index"))
-
-        except Exception:
-
-            # Cancelamos los cambios si ocurre algún error.
-            db.session.rollback()
-
-            flash("Ocurrió un error al registrar el puesto.", "danger")
-
-    # Si es GET, mostramos el formulario vacío.
+    catalogos = _cargar_catalogos()
     return render_template(
         "puestos/create.html",
-        errores={}
+        errores=errores,
+        **catalogos
     )
 
 
-# ============================================================
-# VER DETALLES DE UN PUESTO
-# ============================================================
-
-@puestos_bp.route("/<int:puesto_id>")
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
-def show(puesto_id):
-
-    # Buscamos el puesto por su identificador.
-    # Si no existe, Flask devuelve un error 404.
-    puesto = db.get_or_404(Puesto, puesto_id)
-
-    # Enviamos el puesto a la plantilla show.html.
-    return render_template(
-        "puestos/show.html",
-        puesto=puesto
-    )
-
-
-# ============================================================
-# EDITAR PUESTO
-# ============================================================
-
+# ---------------------------------------------------------------------------
+# EDIT
+# ---------------------------------------------------------------------------
 @puestos_bp.route("/<int:puesto_id>/edit", methods=["GET", "POST"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
-
+# @login_required
 def edit(puesto_id):
+    puesto = db.session.get(Puesto, puesto_id) or abort(404)
+    errores = {}
 
-    # Buscamos el puesto que queremos modificar.
-    puesto = db.get_or_404(Puesto, puesto_id)
-
-    # No permitimos editar puestos que ya están inactivos.
-    if puesto.estado_puesto == 0:
-
-        flash("No se puede editar un puesto inactivo.", "warning")
-
-        return redirect(url_for("puestos.index"))
-
-    # Comprobamos si se recibió el formulario.
     if request.method == "POST":
+        errores, datos = _validar_puesto(request.form, puesto_id=puesto_id)
 
-        # Obtenemos los nuevos datos.
-        nombre_puesto = request.form.get(
-            "nombre_puesto", ""
-        ).strip()
+        if not errores:
+            try:
+                puesto.nombre_puesto = datos["nombre_puesto"]
+                puesto.descripcion_puesto = datos["descripcion_puesto"]
+                puesto.estado_puesto = datos["estado_puesto"]
 
-        descripcion_puesto = request.form.get(
-            "descripcion_puesto", ""
-        ).strip()
+                db.session.commit()
+                flash("Puesto actualizado correctamente.", "success")
+                return redirect(url_for("puestos.show", puesto_id=puesto.puesto_id))
 
-        # Diccionario de errores.
-        errores = {}
+            except SQLAlchemyError as e:
+                db.session.rollback()
+                flash(f"Error al actualizar: {e}", "danger")
+                errores["_general"] = "No se pudo actualizar el puesto."
 
-        # Validamos el nombre.
-        if not nombre_puesto:
-            errores["nombre_puesto"] = "El nombre del puesto es obligatorio."
-
-        elif len(nombre_puesto) > 35:
-            errores["nombre_puesto"] = "El nombre no puede superar los 35 caracteres."
-
-        # Validamos la descripción.
-        if len(descripcion_puesto) > 50:
-            errores["descripcion_puesto"] = "La descripción no puede superar los 50 caracteres."
-
-        # Comprobamos que no exista otro puesto con el mismo nombre.
-        if nombre_puesto:
-
-            puesto_existente = Puesto.query.filter(
-                db.func.lower(Puesto.nombre_puesto) == nombre_puesto.lower(),
-                Puesto.puesto_id != puesto_id
-            ).first()
-
-            if puesto_existente:
-                errores["nombre_puesto"] = "Otro puesto ya utiliza ese nombre."
-
-        # Si existen errores, mostramos nuevamente el formulario.
-        if errores:
-
-            return render_template(
-                "puestos/edit.html",
-                puesto=puesto,
-                errores=errores
-            )
-
-        try:
-
-            # Actualizamos los datos del puesto.
-            puesto.nombre_puesto = nombre_puesto
-
-            puesto.descripcion_puesto = (
-                descripcion_puesto or None
-            )
-
-            # Guardamos los cambios.
-            db.session.commit()
-
-            flash("El puesto se actualizó correctamente.", "success")
-
-            return redirect(
-                url_for("puestos.index")
-            )
-
-        except Exception:
-
-            # Deshacemos los cambios si ocurre un error.
-            db.session.rollback()
-
-            flash("Ocurrió un error al actualizar el puesto.", "danger")
-
-    # Si es GET, mostramos el formulario con los datos actuales.
+    catalogos = _cargar_catalogos()
     return render_template(
         "puestos/edit.html",
         puesto=puesto,
-        errores={}
+        errores=errores,
+        **catalogos
     )
 
 
-# ============================================================
-# DESACTIVAR PUESTO (BAJA LÓGICA)
-# ============================================================
+# ---------------------------------------------------------------------------
+# SHOW
+# ---------------------------------------------------------------------------
+@puestos_bp.route("/<int:puesto_id>", methods=["GET"])
+# @login_required
+def show(puesto_id):
+    puesto = db.session.get(Puesto, puesto_id) or abort(404)
+    catalogos = _cargar_catalogos()
 
-@puestos_bp.route("/<int:puesto_id>/desactivar", methods=["POST"])
-@login_required # Protegemos la ruta, para que solo accedan usuarios autenticados.
+    # Traemos los contratos históricos asociados a este puesto
+    contratos_asociados = Contrato.query.filter_by(puesto_id=puesto_id).all()
 
-def desactivar(puesto_id):
+    return render_template(
+        "puestos/show.html",
+        puesto=puesto,
+        contratos=contratos_asociados,
+        **catalogos
+    )
 
-    # Buscamos el puesto.
-    puesto = db.get_or_404(Puesto, puesto_id)
 
-    # Comprobamos si ya está inactivo.
-    if puesto.estado_puesto == 0:
-
-        flash("El puesto ya se encuentra inactivo.", "warning")
-
-        return redirect(url_for("puestos.index"))
-
+# ---------------------------------------------------------------------------
+# TOGGLE ESTADO (Desactivar / Activar)
+# ---------------------------------------------------------------------------
+@puestos_bp.route("/<int:puesto_id>/toggle-estado", methods=["POST"])
+# @login_required
+def toggle_estado(puesto_id):
+    puesto = db.session.get(Puesto, puesto_id) or abort(404)
+    
     try:
-
-        # Cambiamos el estado a 0 (inactivo).
-        puesto.estado_puesto = 0
-
-        # Guardamos el cambio.
+        if puesto.estado_puesto == 1:
+            puesto.estado_puesto = 0
+            flash(f"El puesto '{puesto.nombre_puesto}' ha sido desactivado.", "warning")
+        else:
+            puesto.estado_puesto = 1
+            flash(f"El puesto '{puesto.nombre_puesto}' ha sido reactivado.", "success")
+            
         db.session.commit()
-
-        flash("El puesto se desactivó correctamente.", "success")
-
-    except Exception:
-
-        # Cancelamos los cambios si ocurre un error.
+    except SQLAlchemyError as e:
         db.session.rollback()
-
-        flash("Ocurrió un error al desactivar el puesto.", "danger")
-
+        flash(f"Error al cambiar el estado: {e}", "danger")
+        
     return redirect(url_for("puestos.index"))
