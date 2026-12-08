@@ -10,3 +10,7 @@ class Config:
 
     # Desactivamos el seguimiento adicional de modificaciones
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+     # Tiempo de inactividad permitido en minutos (30 por defecto)
+    INACTIVE_SESSION_TIMEOUT = 1
+    

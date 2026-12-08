@@ -10,22 +10,6 @@ migrate = Migrate()
 # Importamos los modelos.
 from app.models import (
         Usuario,
-        Rol,
-        UsuarioRol,
-        Empleado,
-        EmpleadoTarjeta,
-        TarjetaControl,
-        Asistencia,
-        EmpleadoHorario,
-        HorarioTrabajo,
-        HorarioDetalle,
-        Puesto,
-        Contrato,
-        HistoricoSueldo,
-        
-        Vacacion,
-        VacacionSaldo,
-        Permiso
     )
 
 
@@ -81,6 +65,16 @@ def create_app():
     app.register_blueprint(empleados_tarjetas_bp)
     app.register_blueprint(permisos_bp)
     app.register_blueprint(asistencias_bp)
+    
+    
+    # =========================================================
+    # NUEVO: INICIALIZAR EL CONTROL DE INACTIVIDAD
+    # =========================================================
+    from app.core.session_manager import init_session_timeout # Importamos la funcion init_session_timeout que esta dentro de app/core/.
+    init_session_timeout(app)
+    # =========================================================
+    
+    
     
     # with app.app_context(): # Activar el contexto de la aplicación Flas, kpermite a Flask conocer cuál es la aplicación que se está ejecutando y acceder a sus configuraciones y extensiones.
     #     db.create_all()# Indicamos a sqlalchemy que cree las tablas correspondientes a los modelos registrados.
