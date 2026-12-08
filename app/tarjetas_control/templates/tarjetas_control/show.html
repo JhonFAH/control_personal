@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Detalle de Tarjeta{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with tarjeta=tarjeta, readonly=True, form_title="Detalle de la Tarjeta", submit_text="",
+            form_action=url_for('tarjetas_control.show', tarjeta_id=tarjeta.tarjeta_control_id), errores={}, estados_tarjeta=estados_tarjeta %}
+        {% include "tarjetas_control/_form.html" %}
+    {% endwith %}
+    
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('tarjetas_control.index') }}" class="btn btn-secondary">Volver</a>
+        <a href="{{ url_for('tarjetas_control.edit', tarjeta_id=tarjeta.tarjeta_control_id) }}" class="btn btn-warning">Editar</a>
+        <form method="post" action="{{ url_for('tarjetas_control.delete', tarjeta_id=tarjeta.tarjeta_control_id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar esta tarjeta de control?');">
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

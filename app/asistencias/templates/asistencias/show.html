@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Detalle de Asistencia{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with asistencia=asistencia, readonly=True, form_title="Detalle de la Marcación", submit_text="",
+            form_action=url_for('asistencias.show', asistencia_id=asistencia.asistencia_id), errores={}, empleados=empleados, tipos_asistencia=tipos_asistencia %}
+        {% include "asistencias/_form.html" %}
+    {% endwith %}
+    
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <a href="{{ url_for('asistencias.index') }}" class="btn btn-secondary">Volver</a>
+        <form method="post" action="{{ url_for('asistencias.delete', asistencia_id=asistencia.asistencia_id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar este registro de asistencia?');">
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

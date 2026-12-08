@@ -18,7 +18,7 @@ class TarjetaControl(db.Model):
     def __repr__(self):
         return (
             f"<TarjetaControl id={self.tarjeta_control_id} "
-            f"cod={self.cod_tarjeta_control} uid={self.uid_rfid}>"
+            f"uid={self.uid_rfid}>"
         )
 
 

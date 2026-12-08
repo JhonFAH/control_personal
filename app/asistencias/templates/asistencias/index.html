@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Control de Asistencias{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h2>Control de Asistencias</h2>
+        <a href="{{ url_for('asistencias.create') }}" class="btn btn-primary">Marcar Asistencia</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Buscar empleado o código...">
+        </div>
+        <div class="col-auto">
+            <input type="date" name="fecha" value="{{ fecha_filtro or '' }}" class="form-control">
+        </div>
+        <div class="col-auto">
+            <select name="tipo" class="form-select">
+                <option value="">Todos los tipos</option>
+                {% for value, label in tipos_asistencia %}
+                    <option value="{{ value }}" {% if tipo_filtro == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Filtrar</button></div>
+    </form>
+
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Empleado</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Tipo</th>
+                <th>Tarjeta RFID</th>
+                <th>Observación</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in asistencias %}
+            <tr>
+                <td>{{ a.asistencia_id }}</td>
+                <td>{{ a.empleado.apellido_pat }} {{ a.empleado.apellido_mat }}, {{ a.empleado.nombre_emp }}</td>
+                <td>{{ a.fecha_asistencia }}</td>
+                <td>{{ a.hora_asistencia.strftime('%H:%M:%S') }}</td>
+                <td>
+                    {% if a.tipo_asistencia == 1 %}
+                        <span class="badge bg-success">Entrada</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Salida</span>
+                    {% endif %}
+                </td>
+                <td>{{ a.tarjeta_control.uid_rfid }}</td>
+                <td>{{ a.observacion_asistencia or "—" }}</td>
+                <td class="text-end">
+                    <a href="{{ url_for('asistencias.show', asistencia_id=a.asistencia_id) }}" class="btn btn-sm btn-info">Ver</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-4">No hay registros de asistencia.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

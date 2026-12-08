@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Tarjetas de Control{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h2>Tarjetas de Control</h2>
+        <a href="{{ url_for('tarjetas_control.create') }}" class="btn btn-primary">Registrar Tarjeta</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Buscar por UID...">
+        </div>
+        <div class="col-auto">
+            <select name="estado" class="form-select">
+                <option value="">Todos los estados</option>
+                {% for value, label in estados_tarjeta %}
+                    <option value="{{ value }}" {% if estado == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Filtrar</button></div>
+    </form>
+
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>UID RFID</th>
+                <th>Fecha de Registro</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in tarjetas %}
+            <tr>
+                <td>{{ t.tarjeta_control_id }}</td>
+                <td><strong>{{ t.uid_rfid }}</strong></td>
+                <td>{{ t.fecha_registro_tarjeta.strftime('%Y-%m-%d %H:%M') if t.fecha_registro_tarjeta else '—' }}</td>
+                <td>
+                    {% if t.estado_tarjeta == 1 %}
+                        <span class="badge bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Inactivo</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    <a href="{{ url_for('tarjetas_control.show', tarjeta_id=t.tarjeta_control_id) }}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{{ url_for('tarjetas_control.edit', tarjeta_id=t.tarjeta_control_id) }}" class="btn btn-sm btn-warning">Editar</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No hay tarjetas registradas.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

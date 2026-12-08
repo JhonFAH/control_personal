@@ -1,0 +1,95 @@
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
+
+{% macro err(field) -%}
+    {% if errores and errores[field] %}<div class="invalid-feedback d-block">{{ errores[field] }}</div>{% endif %}
+{%- endmacro %}
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ form_title or "Registrar Asistencia" }}</h5>
+    </div>
+
+    <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {% if not asistencia %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> <strong>Nota:</strong> Al seleccionar un empleado, el sistema verificará automáticamente si tiene una tarjeta RFID asignada hoy.
+            </div>
+            {% endif %}
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Empleado <span class="text-danger">*</span></label>
+                    <select name="empleado_id" class="form-select {{ cls('empleado_id') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for e in empleados %}
+                            <option value="{{ e.empleado_id }}" {% if asistencia and asistencia.empleado_id == e.empleado_id %}selected{% endif %}>
+                                {{ e.apellido_pat }} {{ e.apellido_mat }}, {{ e.nombre_emp }} {% if e.cod_emp %} — {{ e.cod_emp }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {{ err('empleado_id') }}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tipo de Marcación <span class="text-danger">*</span></label>
+                    <select name="tipo_asistencia" class="form-select {{ cls('tipo_asistencia') }}" {% if readonly %}disabled{% endif %}>
+                        <option value="">— Seleccione —</option>
+                        {% for value, label in tipos_asistencia %}
+                            <option value="{{ value }}" {% if asistencia and asistencia.tipo_asistencia == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('tipo_asistencia') }}
+                </div>
+            </div>
+
+            {% if asistencia %}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Código de Asistencia</label>
+                    <input type="text" class="form-control" value="{{ asistencia.cod_asistencia }}" readonly>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Fecha y Hora</label>
+                    <input type="text" class="form-control" value="{{ asistencia.fecha_asistencia }} {{ asistencia.hora_asistencia.strftime('%H:%M:%S') }}" readonly>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Tarjeta RFID Utilizada</label>
+                    <input type="text" class="form-control" value="{{ asistencia.tarjeta_control.uid_rfid }}" readonly>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">Observación (Opcional)</label>
+                    <input type="text" name="observacion_asistencia" maxlength="40" 
+                           class="form-control {{ cls('observacion_asistencia') }}"
+                           value="{{ asistencia.observacion_asistencia if asistencia else '' }}" 
+                           placeholder="Ej. Llegó tarde, olvidó tarjeta, etc."
+                           {% if readonly %}readonly{% endif %}>
+                    {{ err('observacion_asistencia') }}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('asistencias.index') }}" class="btn btn-secondary">
+                    {{ 'Volver' if readonly else 'Cancelar' }}
+                </a>
+                {% if not readonly %}
+                    <button type="submit" class="btn btn-primary">{{ submit_text or 'Marcar Asistencia' }}</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Marcar Asistencia{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with asistencia=None, readonly=False, form_title="Marcar Asistencia", submit_text="Registrar Marcación",
+            form_action=url_for('asistencias.create'), errores=errores, empleados=empleados, tipos_asistencia=tipos_asistencia %}
+        {% include "asistencias/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

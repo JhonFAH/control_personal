@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Asignación de Tarjetas{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h2>Asignación de Tarjetas RFID</h2>
+        <a href="{{ url_for('empleados_tarjetas.create') }}" class="btn btn-primary">Nueva Asignación</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Buscar empleado o UID...">
+        </div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Buscar</button></div>
+    </form>
+
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Empleado</th>
+                <th>UID Tarjeta</th>
+                <th>Fecha Asignación</th>
+                <th>Fecha Baja</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in asignaciones %}
+            <tr>
+                <td>{{ a.empleado_tarjeta_id }}</td>
+                <td>{{ a.empleado.apellido_pat }} {{ a.empleado.apellido_mat }}, {{ a.empleado.nombre_emp }}</td>
+                <td><strong>{{ a.tarjeta_control.uid_rfid }}</strong></td>
+                <td>{{ a.fecha_asignacion_tarjeta.strftime('%Y-%m-%d %H:%M') if a.fecha_asignacion_tarjeta else '—' }}</td>
+                <td>{{ a.fecha_baja_tarjeta.strftime('%Y-%m-%d %H:%M') if a.fecha_baja_tarjeta else '—' }}</td>
+                <td>
+                    {% if not a.fecha_baja_tarjeta or a.fecha_baja_tarjeta >= hoy %}
+                        <span class="badge bg-success">Activa</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Histórica</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    <a href="{{ url_for('empleados_tarjetas.show', asignacion_id=a.empleado_tarjeta_id) }}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{{ url_for('empleados_tarjetas.edit', asignacion_id=a.empleado_tarjeta_id) }}" class="btn btn-sm btn-warning">Editar</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No hay tarjetas asignadas.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}S

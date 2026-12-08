@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Editar Tarjeta{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with readonly=False, form_title="Editar Tarjeta #" ~ tarjeta.tarjeta_control_id, submit_text="Guardar cambios",
+            form_action=url_for('tarjetas_control.edit', tarjeta_id=tarjeta.tarjeta_control_id), errores=errores, estados_tarjeta=estados_tarjeta %}
+        {% include "tarjetas_control/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

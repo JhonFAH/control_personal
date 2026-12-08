@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Registrar Tarjeta{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with tarjeta=None, readonly=False, form_title="Registrar Nueva Tarjeta de Control", submit_text="Guardar Tarjeta",
+            form_action=url_for('tarjetas_control.create'), errores=errores, estados_tarjeta=estados_tarjeta %}
+        {% include "tarjetas_control/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

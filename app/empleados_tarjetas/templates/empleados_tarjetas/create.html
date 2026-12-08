@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Asignar Tarjeta{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    {% with asignacion=None, readonly=False, form_title="Asignar Tarjeta RFID a Empleado", submit_text="Guardar Asignación",
+            form_action=url_for('empleados_tarjetas.create'), errores=errores, empleados=empleados, tarjetas=tarjetas %}
+        {% include "empleados_tarjetas/_form.html" %}
+    {% endwith %}
+</div>
+{% endblock %}

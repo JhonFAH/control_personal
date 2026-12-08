@@ -1,0 +1,67 @@
+{% set readonly = readonly if readonly is defined else False %}
+{% set errores = errores if errores is defined else {} %}
+
+{% macro err(field) -%}
+    {% if errores and errores[field] %}<div class="invalid-feedback d-block">{{ errores[field] }}</div>{% endif %}
+{%- endmacro %}
+{% macro cls(field) -%}
+    {% if errores and errores[field] %}is-invalid{% endif %}
+{%- endmacro %}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ form_title or "Tarjeta de Control" }}</h5>
+    </div>
+
+    <div class="card-body">
+        {% if errores and errores['_general'] %}
+            <div class="alert alert-danger">{{ errores['_general'] }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ form_action if form_action else '' }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    <label class="form-label">UID RFID <span class="text-danger">*</span></label>
+                    <input type="text" name="uid_rfid" maxlength="50" 
+                           class="form-control {{ cls('uid_rfid') }}"
+                           value="{{ tarjeta.uid_rfid if tarjeta else '' }}" 
+                           placeholder="Ej. A1B2C3D4" 
+                           {% if readonly %}readonly{% endif %}>
+                    <small class="text-muted">Escanea la tarjeta o ingresa el código manualmente.</small>
+                    {{ err('uid_rfid') }}
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Estado</label>
+                    <select name="estado_tarjeta" class="form-select {{ cls('estado_tarjeta') }}" {% if readonly %}disabled{% endif %}>
+                        {% for value, label in estados_tarjeta %}
+                            <option value="{{ value }}" {% if (tarjeta and tarjeta.estado_tarjeta == value) or (not tarjeta and value == 1) %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ err('estado_tarjeta') }}
+                </div>
+            </div>
+
+            {% if tarjeta %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Fecha de Registro</label>
+                    <input type="text" class="form-control" 
+                           value="{{ tarjeta.fecha_registro_tarjeta.strftime('%Y-%m-%d %H:%M') if tarjeta.fecha_registro_tarjeta else '' }}" readonly>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ url_for('tarjetas_control.index') }}" class="btn btn-secondary">
+                    {{ 'Volver' if readonly else 'Cancelar' }}
+                </a>
+                {% if not readonly %}
+                    <button type="submit" class="btn btn-primary">{{ submit_text or 'Guardar' }}</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
